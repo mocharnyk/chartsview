@@ -68,3 +68,5 @@ charts.example.com {
 Застосунок: у Chrome або Edge встановлюється з адресного рядка, опис у `public/app.webmanifest`.
 
 Тести: `npm test`
+
+Ліцензія: MIT, текст у файлі LICENSE. Бібліотека klinecharts і файли WebView2 у windows/lib мають власні ліцензії.
