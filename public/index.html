@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="uk" data-theme="graphite" data-size="m">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131416">
+<title>ChartsView</title>
+<link rel="icon" href="/icon.svg?m">
+<link rel="apple-touch-icon" href="/icon-m-180.png">
+<link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials">
+<script>try { const [t, s] = localStorage.look.split(' '); Object.assign(document.documentElement.dataset, { theme: t, size: s }); } catch {}
+// Дані для запуску й свічки відкритих графіків просимо одразу, не чекаючи на код сторінки
+window.early = {};
+window.boot = fetch('/api/boot?u=' + encodeURIComponent(localStorage.profile || '')).then(r => (r.ok ? r.json() : null)).then(b => {
+  const p = b && b.prefs, small = matchMedia('(max-width:760px), (hover:none) and (max-height:500px)').matches, n = (p && !small && { '2v': 2, '2h': 2, 4: 4 }[p.layout]) || 1;
+  const panes = !p || !Array.isArray(p.panes) ? [] : n === 1 ? [p.panes[p.active] || p.panes[0]] : p.panes.slice(0, n);
+  for (const c of panes) if (c && c.asset && c.tf) for (const tf of [c.tf, '1d&limit=70']) { const k = 'candles?id=' + encodeURIComponent(c.asset) + '&tf=' + tf; window.early[k] = fetch('/api/' + k).catch(() => null); }
+  return b;
+}).catch(() => null);</script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <button id="symbol" data-tip="Знайти інший актив" data-key="/"></button>
+  <button id="star"></button>
+  <div id="price"><span id="last"></span><span id="chg"></span></div>
+  <div id="bar">
+    <nav id="tfs" aria-label="Таймфрейм"></nav>
+    <i></i>
+    <button id="indsBtn" data-tip="Індикатори та рівні"></button>
+    <button id="viewBtn" popovertarget="viewMenu" data-tip="Стиль, розкладка, розмір"></button>
+    <button id="shotBtn" popovertarget="shotMenu" aria-label="Знімок графіка" data-tip="Знімок графіка"></button>
+    <button id="replayBtn" aria-label="Повтор історії" data-tip="Повтор історії"></button>
+    <button id="bellBtn" aria-label="Сповіщення" data-tip="Сповіщення про ціну"></button>
+    <button id="fullBtn" aria-label="На весь екран" data-tip="На весь екран: лише графіки" data-key="Alt+Enter"></button>
+    <div id="strip"><div id="panel" role="toolbar" aria-label="Малюнок" hidden></div></div>
+  </div>
+  <div id="facts"></div>
+  <span id="offline" role="status" hidden>Немає зв’язку, відновлюю…</span>
+  <button id="meBtn" class="sq"></button>
+  <button id="watchBtn" class="sq" aria-label="Вотчліст" data-tip="Показати чи сховати вотчліст"></button>
+</header>
+<main>
+  <aside id="tools" aria-label="Малювання"></aside>
+  <section id="center">
+    <div id="stage">
+      <div id="grid"></div>
+      <div id="favs" role="toolbar" aria-label="Вибране" hidden></div>
+      <div id="objs" role="region" aria-label="Об’єкти графіка" hidden></div>
+      <div id="notice" role="status" hidden></div>
+      <button id="unfull" aria-label="Вийти з повного екрана" data-tip="Вийти з повного екрана" data-key="Esc"></button>
+      <div id="replay" role="toolbar" aria-label="Повтор історії" hidden></div>
+      <button id="mBack" aria-label="До вотчліста"></button>
+    </div>
+    <div id="foot">
+      <nav id="ranges" aria-label="Період на екрані"></nav>
+      <i></i>
+      <button id="dateBtn" aria-label="Перейти до дати" data-tip="Перейти до дати" data-key="Alt+G"></button>
+      <time id="clock"></time>
+    </div>
+    <div id="mBar">
+      <div><button id="mSym" aria-label="Знайти актив"></button><button id="mTf" aria-label="Таймфрейм і період"></button></div>
+      <div><button id="mDraw" aria-label="Малювання"></button><button id="mInds" aria-label="Індикатори"></button><button id="mMore" aria-label="Більше"></button></div>
+    </div>
+  </section>
+  <aside id="watch" aria-label="Вотчліст"></aside>
+</main>
+<dialog id="searchDlg"><h2 id="searchTitle"></h2><input id="q" type="search" placeholder="BTC, золото, Nvidia або пара: BTC/ETH" autocomplete="off" spellcheck="false" aria-label="Пошук активу"><div id="filters" class="tabs"></div><div id="results"></div></dialog>
+<dialog id="exDlg"></dialog>
+<dialog id="indsDlg"></dialog>
+<dialog id="posDlg"></dialog>
+<dialog id="drawDlg"></dialog>
+<dialog id="whoDlg"></dialog>
+<dialog id="sureDlg"></dialog>
+<dialog id="alertDlg"></dialog>
+<div id="listMenu" popover></div>
+<div id="shotMenu" popover></div>
+<div id="opts" popover></div>
+<div id="drawMenu" popover></div>
+<div id="tfSheet" class="sheet" popover><h2 id="tfHead">Таймфрейм</h2><h2>Період на екрані</h2><div id="rangeBox"></div></div>
+<div id="moreSheet" class="sheet" popover><div id="factBox"></div><div id="moreList"></div></div>
+<div id="fly" hidden></div>
+<div id="tip" hidden></div>
+<div id="viewMenu" popover>
+  <h2>Стиль</h2><div id="themes"></div>
+  <div class="desk"><h2>Графіки на екрані</h2><div id="layouts" class="seg"></div></div>
+  <h2>Тип графіка</h2><div id="types" class="seg"></div>
+  <div class="desk"><h2>Розмір панелей</h2><div id="sizes" class="seg"></div></div>
+  <div class="desk"><h2>Панель малювання</h2><div id="rails" class="seg"></div></div>
+  <div class="desk"><h2>Синхронізувати</h2><div id="syncs"></div></div>
+  <div class="desk"><h2>Клавіші</h2><p><b>1–8</b> таймфрейми, <b>будь-яка літера</b> пошук, <b>Alt+1…4</b> розкладка, <b>Alt+L</b> сховати рівні, <b>Alt+G</b> перейти до дати, <b>↑ ↓</b> гортати вотчліст, <b>Ctrl+C / Ctrl+V</b> копіювати малюнок, <b>Ctrl + перетягнути</b> копія малюнка, <b>Alt+Enter</b> на весь екран, <b>Esc</b> скинути інструмент</p></div>
+  <p id="disk"></p>
+</div>
+<dialog id="textDlg"><form method="dialog"><label for="textIn" id="textLabel"></label><input id="textIn" maxlength="200" autocomplete="off"><div class="row"><button value="cancel" formnovalidate>Скасувати</button><button value="ok" class="primary">Готово</button></div></form></dialog>
+<dialog id="dateDlg"><form method="dialog"><h2>Перейти до дати</h2><div class="when"><label>День<input id="dateIn" type="date" required></label><label id="timeBox">Час<input id="timeIn" type="time"></label></div><div class="row"><button value="cancel" formnovalidate>Скасувати</button><button value="ok" class="primary">Перейти</button></div></form></dialog>
+<script src="/klinecharts.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

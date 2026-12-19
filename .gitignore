@@ -1,0 +1,13 @@
+node_modules/
+data/
+# секретне посилання для входу і зібраний застосунок у репозиторій не йдуть
+посилання-для-входу.txt
+windows/ChartsView.exe
+# адреса власного сервера і його налаштування
+windows/site.txt
+server-setup.sh
+.claude/
+*.db
+*.db-shm
+*.db-wal
+.env
