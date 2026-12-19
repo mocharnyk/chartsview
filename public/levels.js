@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // Автоматичні рівні, торгові сесії та профіль обсягу: розрахунки без графіка, щоб їх можна було перевірити тестами.
 const DAY = 864e5;
 const START = {
@@ -6,9 +7,9 @@ const START = {
   month: t => { const d = new Date(t); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1); },
 };
 const NAMES = {
-  day: ['Макс. вчора', 'Мін. вчора', 'Закр. вчора', 'Відкр. дня'],
-  week: ['Макс. мин. тижня', 'Мін. мин. тижня', null, 'Відкр. тижня'],
-  month: ['Макс. мин. місяця', 'Мін. мин. місяця', null, 'Відкр. місяця'],
+  day: [tr`Макс. вчора`, tr`Мін. вчора`, tr`Закр. вчора`, tr`Відкр. дня`],
+  week: [tr`Макс. мин. тижня`, tr`Мін. мин. тижня`, null, tr`Відкр. тижня`],
+  month: [tr`Макс. мин. місяця`, tr`Мін. мин. місяця`, null, tr`Відкр. місяця`],
 };
 // daily: денні свічки [час, відкр, макс, мін, закр] від старої до нової; остання ще триває
 export function autoLevels(daily) {
@@ -28,9 +29,9 @@ export function autoLevels(daily) {
 
 // Години місцеві, тому літній і зимовий час враховано
 export const SESSIONS = [
-  { name: 'Азія', zone: 'Asia/Tokyo', from: 9, to: 18, color: 'gold' },
-  { name: 'Лондон', zone: 'Europe/London', from: 8, to: 17, color: 'blue' },
-  { name: 'Нью-Йорк', zone: 'America/New_York', from: 8, to: 17, color: 'violet' },
+  { name: tr`Азія`, zone: 'Asia/Tokyo', from: 9, to: 18, color: 'gold' },
+  { name: tr`Лондон`, zone: 'Europe/London', from: 8, to: 17, color: 'blue' },
+  { name: tr`Нью-Йорк`, zone: 'America/New_York', from: 8, to: 17, color: 'violet' },
 ];
 const clocks = new Map();
 export function zoneOffset(zone, t) {

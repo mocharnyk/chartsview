@@ -1,3 +1,4 @@
+import { tr, LANG, LOCALE, text as serverText } from './i18n.js';
 import { LIST, register as regInds } from './indicators.js';
 import { TOOLS, COLORS, LABELED, FIRST, newDoc, money, amount, register as regDraw } from './drawings.js';
 import { position } from './levels.js';
@@ -26,18 +27,18 @@ async function api(path, body) {
   const pre = body === undefined && performance.now() < 15000 && window.early?.[path];
   if (pre) delete window.early[path];
   const r = (pre && await pre) || await fetch('/api/' + path, body === undefined ? {} : { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
-  const d = await r.json().catch(() => ({ error: 'Сервер не відповідає' }));
-  if (!r.ok) throw new Error(d.error);
+  const d = await r.json().catch(() => ({ error: tr`Сервер не відповідає` }));
+  if (!r.ok) throw new Error(serverText(d.error)); // сервер відповідає українською, сторінка перекладає
   return d;
 }
 const enc = encodeURIComponent;
-const usd = n => n == null ? '—' : '$' + (n >= 1e9 ? (n / 1e9).toFixed(2) + ' млрд' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' млн' : n >= 1e3 ? (n / 1e3).toFixed(0) + ' тис' : n.toFixed(0));
+const usd = n => n == null ? '—' : '$' + (n >= 1e9 ? (n / 1e9).toFixed(2) + tr` млрд` : n >= 1e6 ? (n / 1e6).toFixed(1) + tr` млн` : n >= 1e3 ? (n / 1e3).toFixed(0) + tr` тис` : n.toFixed(0));
 const pct = n => n == null ? '—' : (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(2) + '%';
 let noticeTimer;
 function notice(text, ms = 5000, undo) { // undo: що зробити на «Повернути»
   clearTimeout(noticeTimer);
   $('notice').textContent = text || ''; $('notice').hidden = !text;
-  if (undo) $('notice').append(h('button', { textContent: 'Повернути', onclick: () => { notice(''); undo(); } }));
+  if (undo) $('notice').append(h('button', { textContent: tr`Повернути`, onclick: () => { notice(''); undo(); } }));
   if (text && ms) noticeTimer = setTimeout(() => notice(''), ms);
 }
 
@@ -56,7 +57,7 @@ const savePrefs = () => { clearTimeout(prefsTimer); prefsTimer = setTimeout(stor
 
 useTheme(THEMES[document.documentElement.dataset.theme] ? document.documentElement.dataset.theme : 'graphite', uiSize());
 regScale(kc); regInds(kc); regDraw(kc); registerAlert(kc);
-kc.registerLocale('uk', { time: 'Час: ', open: 'В: ', high: 'Макс: ', low: 'Мін: ', close: 'З: ', volume: 'Обсяг: ', turnover: 'Оборот: ', change: 'Зміна: ', second: 'с', minute: 'хв', hour: 'г', day: 'Д', week: 'Т', month: 'М', year: 'Р' });
+kc.registerLocale('uk', { time: tr`Час: `, open: tr`В: `, high: tr`Макс: `, low: tr`Мін: `, close: tr`З: `, volume: tr`Обсяг: `, turnover: tr`Оборот: `, change: tr`Зміна: `, second: tr`с`, minute: tr`хв`, hour: tr`г`, day: tr`Д`, week: tr`Т`, month: tr`М`, year: tr`Р` });
 
 // ---- кілька графіків ----
 const views = new Map(); // номер графіка -> ChartView
@@ -68,21 +69,21 @@ const host = {
   api, notice, resub, risk: () => prefs.risk, onSelect, onMove, onCross, editPosition, onToolDone: view => toolDone(view), brushing: () => tool === 't_brush',
   editInd: (view, i) => openInds(i.name), foldInds(view) { const to = !view.legend.folded; if (to === view.legend.small) delete view.cfg.fold; else view.cfg.fold = to; savePrefs(); view.legend.paint(); },
   hideInd(view, i) { if (view.hiddenByKey(i)) levels(); else setInd(view, i, { hide: !view.conf(i).hide }); },
-  removeInd(view, i) { hideTip(); setInd(view, i, { on: false }); notice(`${i.short}: прибрано з графіка. Повернути можна кнопкою «Індикатори»`); },
+  removeInd(view, i) { hideTip(); setInd(view, i, { on: false }); notice(tr`${i.short}: прибрано з графіка. Повернути можна кнопкою «Індикатори»`); },
   // Якщо актив уже відкрито на іншому графіку, розмітка в них спільна
   async loadDoc(view, id) {
     const twin = () => list().find(v => v !== view && v.asset?.id === id)?.drawings.doc;
     if (twin()) return twin();
     await saving;
     try { const items = await api('state?key=' + enc('drawings:' + id)); return twin() || newDoc(items || []); }
-    catch { notice('Не вдалося завантажити розмітку. Щоб її не затерти, нові малюнки не зберігатимуться, доки не відкриєте актив знову', 0); return newDoc([], true); }
+    catch { notice(tr`Не вдалося завантажити розмітку. Щоб її не затерти, нові малюнки не зберігатимуться, доки не відкриєте актив знову`, 0); return newDoc([], true); }
   },
   saveDoc(view, doc) {
     paintUndo(); objs.paint();
     for (const v of list()) if (v !== view && v.drawings.doc === doc) v.drawings.render();
     if (doc.broken) return;
     const key = enc('drawings:' + view.asset.id), body = JSON.parse(JSON.stringify(doc.items));
-    saving = saving.then(() => api('state?key=' + key + '&cid=' + (cid || ''), body)).catch(() => notice('Розмітку не збережено: сервер не відповідає', 0));
+    saving = saving.then(() => api('state?key=' + key + '&cid=' + (cid || ''), body)).catch(() => notice(tr`Розмітку не збережено: сервер не відповідає`, 0));
   },
   styleOf: name => prefs.styles[name], keepStyle(name, patch) { prefs.styles[name] = { ...prefs.styles[name], ...patch }; savePrefs(); },
   onMenu(view, id) { menuFor = { view, id }; },
@@ -90,8 +91,8 @@ const host = {
   onPrice(view) { if (view === active()) showPrice(); },
   onRange(view) { if (view === active()) ranges(); },
   setLog(view) { view.setLog(!view.cfg.log); savePrefs(); },
-  askText: value => ask('Текст на графіку', value, 200), settings: (view, d) => openSettings(view, d),
-  askLabel: value => ask('Підпис на лінії. Порожнє поле прибирає підпис', value, 60), copying: () => ctrlDown,
+  askText: value => ask(tr`Текст на графіку`, value, 200), settings: (view, d) => openSettings(view, d),
+  askLabel: value => ask(tr`Підпис на лінії. Порожнє поле прибирає підпис`, value, 60), copying: () => ctrlDown,
 };
 // Вікно з одним полем: текст на графіку, назва списку чи профілю
 const ask = (label, value = '', max = 30) => new Promise(done => {
@@ -104,7 +105,7 @@ const sure = (title, text, yes) => new Promise(done => {
   const d = $('sureDlg'), btn = (label, value, className = '') => h('button', { textContent: label, className, onclick: () => d.close(value) });
   d.returnValue = '';
   d.addEventListener('close', () => done(d.returnValue === 'yes'), { once: true });
-  d.replaceChildren(h('h2', { textContent: title }), h('p', { textContent: text }), h('div', { className: 'row' }, btn('Скасувати', 'no'), btn(yes, 'yes', 'danger')));
+  d.replaceChildren(h('h2', { textContent: title }), h('p', { textContent: text }), h('div', { className: 'row' }, btn(tr`Скасувати`, 'no'), btn(yes, 'yes', 'danger')));
   d.showModal();
 });
 $('textIn').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('textDlg').close('ok'); } };
@@ -249,14 +250,14 @@ const iconBtn = (icon, tip, onclick, key) => { const b = h('button', { onclick }
 
 // Споріднені інструменти зібрано разом: кнопка вмикає останній використаний і показує решту з назвами
 const GROUPS = [
-  { id: 'lines', label: 'Лінії', title: 'Лінії', tools: ['segment', 'rayLine', 'straightLine', 't_arrow', 't_channel', 't_fork'] },
-  { id: 'levels', label: 'Рівні', title: 'Рівні', tools: ['horizontalStraightLine', 'horizontalRayLine', 'verticalStraightLine', 't_cross'] },
-  { id: 'fib', label: 'Фібо', title: 'Фібоначчі', tools: ['t_fib', 't_fibext'] },
-  { id: 'rect', label: 'Фігури', title: 'Фігури', tools: ['t_rect', 't_oval', 't_tri', 't_brush'] },
-  { id: 'text', label: 'Текст', title: 'Текст, мітки, хвилі', tools: ['t_text', 't_tag', 't_up', 't_down', 't_wave', 't_abc'] }, null,
-  { id: 'pos', label: 'Угода', title: 'Угода з ризиком', tools: ['t_long', 't_short'] },
-  { id: 'prof', label: 'Обсяг', title: 'Обсяг', tools: ['t_prof', 't_avwap'] },
-  { id: 'ruler', label: 'Лінійка', title: 'Вимір', tools: ['t_ruler', 't_range'] }, null,
+  { id: 'lines', label: tr`Лінії`, title: tr`Лінії`, tools: ['segment', 'rayLine', 'straightLine', 't_arrow', 't_channel', 't_fork'] },
+  { id: 'levels', label: tr`Рівні`, title: tr`Рівні`, tools: ['horizontalStraightLine', 'horizontalRayLine', 'verticalStraightLine', 't_cross'] },
+  { id: 'fib', label: tr`Фібо`, title: tr`Фібоначчі`, tools: ['t_fib', 't_fibext'] },
+  { id: 'rect', label: tr`Фігури`, title: tr`Фігури`, tools: ['t_rect', 't_oval', 't_tri', 't_brush'] },
+  { id: 'text', label: tr`Текст`, title: tr`Текст, мітки, хвилі`, tools: ['t_text', 't_tag', 't_up', 't_down', 't_wave', 't_abc'] }, null,
+  { id: 'pos', label: tr`Угода`, title: tr`Угода з ризиком`, tools: ['t_long', 't_short'] },
+  { id: 'prof', label: tr`Обсяг`, title: tr`Обсяг`, tools: ['t_prof', 't_avwap'] },
+  { id: 'ruler', label: tr`Лінійка`, title: tr`Вимір`, tools: ['t_ruler', 't_range'] }, null,
 ];
 const T = Object.fromEntries(TOOLS.map(t => [t.name, t])), keyOf = t => (t.key ? 'Alt+' + t.key.slice(-1).toUpperCase() : '');
 const groupOf = n => GROUPS.find(g => g?.tools.includes(n)), face = g => (g.tools.includes(prefs.last[g.id]) ? prefs.last[g.id] : g.tools[0]);
@@ -266,7 +267,7 @@ function paintTool() {
   for (const g of GROUPS) {
     if (!g) continue;
     const t = T[face(g)];
-    if (g.shown !== t.name) { g.shown = t.name; g.btn.innerHTML = t.icon; g.btn.append(h('small', { textContent: g.label })); g.btn.ariaLabel = g.btn.dataset.tip = g.title ? g.title + ': ' + t.title.toLowerCase() : t.title; g.btn.dataset.key = [keyOf(t), t.hint].filter(Boolean).join(' або '); }
+    if (g.shown !== t.name) { g.shown = t.name; g.btn.innerHTML = t.icon; g.btn.append(h('small', { textContent: g.label })); g.btn.ariaLabel = g.btn.dataset.tip = g.title ? g.title + ': ' + t.title.toLowerCase() : t.title; g.btn.dataset.key = [keyOf(t), t.hint].filter(Boolean).join(tr` або `); }
     g.btn.classList.toggle('on', g.tools.includes(tool));
   }
   for (const b of document.querySelectorAll('#fly [data-tool], #favs [data-tool]')) b.classList.toggle('on', b.dataset.tool === tool);
@@ -278,7 +279,7 @@ function startTool(n) {
   if (tool === n) { closeFly(); return stopTool(); }
   tool = n;
   const g = groupOf(n);
-  if (g.id === 'prof' && cur()?.legs) { tool = null; paintTool(); return notice('У парного графіка немає обсягу, тож цей інструмент тут не працює'); }
+  if (g.id === 'prof' && cur()?.legs) { tool = null; paintTool(); return notice(tr`У парного графіка немає обсягу, тож цей інструмент тут не працює`); }
   if (prefs.last[g.id] !== n) { prefs.last[g.id] = n; savePrefs(); }
   if (hidden) { hidden = false; paintHide(); }
   eachDrawings(d => d.start(n)); paintTool();
@@ -306,7 +307,7 @@ function openFly(g) {
 // ---- вибране: зірочка біля інструмента чи індикатора виносить його на рухому панель ----
 function favBtn(n) {
   const b = iconBtn(ICON.star, '', () => { prefs.favs = prefs.favs.includes(n) ? prefs.favs.filter(x => x !== n) : [...prefs.favs, n]; savePrefs(); paint(); paintFavs(); });
-  const paint = () => { const on = prefs.favs.includes(n); b.className = 'star' + (on ? ' on' : ''); b.dataset.tip = b.ariaLabel = on ? 'Прибрати з вибраного' : 'Додати у вибране'; };
+  const paint = () => { const on = prefs.favs.includes(n); b.className = 'star' + (on ? ' on' : ''); b.dataset.tip = b.ariaLabel = on ? tr`Прибрати з вибраного` : tr`Додати у вибране`; };
   paint(); return b;
 }
 let favKey = '', favPos = [.5, .93];
@@ -315,7 +316,7 @@ function paintFavs() {
   const bar = $('favs'), tools = prefs.favs.filter(n => T[n]), inds = LIST.filter(i => prefs.favs.includes(i.name)), key = [...tools, '', ...inds.map(i => i.name)].join(), tb = n => { const b = iconBtn(T[n].icon, T[n].title, () => { closeFly(); startTool(n); }, keyOf(T[n])); b.dataset.tool = n; b.classList.toggle('on', tool === n); return b; };
   if (key !== favKey) {
     favKey = key;
-    const grip = h('span', { className: 'grip' }); grip.innerHTML = ICON.grip; grip.dataset.tip = 'Перетягнути панель'; grip.onpointerdown = dragFavs;
+    const grip = h('span', { className: 'grip' }); grip.innerHTML = ICON.grip; grip.dataset.tip = tr`Перетягнути панель`; grip.onpointerdown = dragFavs;
     bar.replaceChildren(grip, ...tools.map(tb),
       ...(tools.length && inds.length ? [h('i')] : []),
       ...inds.map(i => { const b = h('button', { textContent: i.short, onclick: () => setInd(active(), i, { on: !active().conf(i).on, hide: false }) }); b.dataset.ind = i.name; b.dataset.tip = i.title; return b; }));
@@ -336,7 +337,7 @@ function dragFavs(e) {
 document.addEventListener('pointerdown', e => { if (fly && !e.target.closest('#fly, #tools')) closeFly(); }, true);
 
 const toolBtn = (label, ...rest) => { const b = iconBtn(...rest); b.append(h('small', { textContent: label })); return b; };
-const cursorBtn = toolBtn('Курсор', ICON.cursor, 'Курсор', () => { closeFly(); stopTool(); }, 'Esc');
+const cursorBtn = toolBtn(tr`Курсор`, ICON.cursor, tr`Курсор`, () => { closeFly(); stopTool(); }, 'Esc');
 // Група: клік бере останній інструмент, а список відкривається, коли на кнопці затримати курсор. На дотик список відкриває сам клік.
 let flyTimer;
 const flyLater = (fn, ms) => { clearTimeout(flyTimer); flyTimer = setTimeout(fn, ms); };
@@ -355,15 +356,15 @@ for (const g of GROUPS) {
 }
 $('fly').onpointerenter = () => clearTimeout(flyTimer);
 $('fly').onpointerleave = e => { if (e.pointerType === 'mouse') flyLater(closeFly, 280); };
-const undoBtn = iconBtn(ICON.undo, 'Скасувати', () => undo(), 'Ctrl+Z'), redoBtn = iconBtn(ICON.redo, 'Повернути', () => redo(), 'Ctrl+Y');
-const magnetBtn = toolBtn('Магніт', ICON.magnet, 'Чіплятися до цін, авторівнів і профілю', () => { prefs.magnet = !prefs.magnet; eachDrawings(d => d.toggleMagnet()); magnetBtn.classList.toggle('on', prefs.magnet); savePrefs(); });
+const undoBtn = iconBtn(ICON.undo, tr`Скасувати`, () => undo(), 'Ctrl+Z'), redoBtn = iconBtn(ICON.redo, tr`Повернути`, () => redo(), 'Ctrl+Y');
+const magnetBtn = toolBtn(tr`Магніт`, ICON.magnet, tr`Чіплятися до цін, авторівнів і профілю`, () => { prefs.magnet = !prefs.magnet; eachDrawings(d => d.toggleMagnet()); magnetBtn.classList.toggle('on', prefs.magnet); savePrefs(); });
 const hideBtn = iconBtn('', '', () => { hidden = !hidden; eachDrawings(d => { if (d.hidden !== hidden) d.toggleHidden(); }); paintHide(); });
-function paintHide() { hideBtn.innerHTML = hidden ? ICON.eyeOff : ICON.eye; hideBtn.append(h('small', { textContent: hidden ? 'Показати' : 'Сховати' })); hideBtn.dataset.tip = hideBtn.ariaLabel = hidden ? 'Показати розмітку' : 'Сховати всю розмітку'; hideBtn.classList.toggle('on', hidden); }
+function paintHide() { hideBtn.innerHTML = hidden ? ICON.eyeOff : ICON.eye; hideBtn.append(h('small', { textContent: hidden ? tr`Показати` : tr`Сховати` })); hideBtn.dataset.tip = hideBtn.ariaLabel = hidden ? tr`Показати розмітку` : tr`Сховати всю розмітку`; hideBtn.classList.toggle('on', hidden); }
 paintHide();
-const objBtn = toolBtn('Об’єкти', ICON.list, 'Список малюнків на графіку', () => { closeFly(); objs.toggle(); }, 'Alt+O');
+const objBtn = toolBtn(tr`Об’єкти`, ICON.list, tr`Список малюнків на графіку`, () => { closeFly(); objs.toggle(); }, 'Alt+O');
 objBtn.classList.add('desk');
-const clearBtn = toolBtn('Очистити', ICON.trash, 'Прибрати всю розмітку активу', () => { const d = active().drawings; if (d.items.length) { d.clear(); notice('Розмітку прибрано. Повернути: Ctrl+Z'); } });
-T.t_ruler.hint = 'Shift + клік';
+const clearBtn = toolBtn(tr`Очистити`, ICON.trash, tr`Прибрати всю розмітку активу`, () => { const d = active().drawings; if (d.items.length) { d.clear(); notice(tr`Розмітку прибрано. Повернути: Ctrl+Z`); } });
+T.t_ruler.hint = tr`Shift + клік`;
 clearBtn.classList.add('bad');
 // Скасувати й повернути стоять біля керування графіком, а на телефоні разом з інструментами
 const undoPair = h('div', { className: 'pair' }), undoSep = h('i');
@@ -390,7 +391,7 @@ document.addEventListener('pointerover', e => {
 });
 document.addEventListener('pointerdown', hideTip, true);
 
-const kindOf = d => (d.name === 't_pos' ? 't_' + d.side : d.name), titleOf = d => (d.name === 't_pos' ? (d.side === 'long' ? 'Лонг' : 'Шорт') : T[d.name].title);
+const kindOf = d => (d.name === 't_pos' ? 't_' + d.side : d.name), titleOf = d => (d.name === 't_pos' ? (d.side === 'long' ? tr`Лонг` : tr`Шорт`) : T[d.name].title);
 // ---- смуга малювання: спершу інструмент у руці, інакше вибраний малюнок ----
 const openSettings = settingsUi({ h, title: d => titleOf(d), prefs: () => prefs, save: savePrefs });
 const strip = stripUi({ h, iconBtn, title: titleOf, prefs: () => prefs, save: savePrefs, once: ONCE });
@@ -445,23 +446,23 @@ function spotMenu(e) {
   if (!at) return;
   const p = view.asset.precision, price = +at.value.toFixed(p), text = num(price, p);
   strip.list(e.clientX, e.clientY, name(view.asset), [
-    [ICON.bell, 'Сповіщення на ' + text, () => bells.add(view.asset, price)],
-    [ICON.horizontalStraightLine, 'Рівень на ' + text, () => view.drawings.add('horizontalStraightLine', [{ timestamp: at.timestamp, value: price }])],
-    clip && [ICON.copy, 'Вставити сюди', () => pasteDrawing(view, at), 'Ctrl+V'],
-    [ICON.toEnd, 'До останньої свічки', () => { view.setAuto(true); view.chart.scrollToRealTime(250); }],
-    [isFull() ? ICON.unfull : ICON.full, isFull() ? 'Вийти з повного екрана' : 'На весь екран', toggleFull, 'Alt+Enter']]);
+    [ICON.bell, tr`Сповіщення на ` + text, () => bells.add(view.asset, price)],
+    [ICON.horizontalStraightLine, tr`Рівень на ` + text, () => view.drawings.add('horizontalStraightLine', [{ timestamp: at.timestamp, value: price }])],
+    clip && [ICON.copy, tr`Вставити сюди`, () => pasteDrawing(view, at), 'Ctrl+V'],
+    [ICON.toEnd, tr`До останньої свічки`, () => { view.setAuto(true); view.chart.scrollToRealTime(250); }],
+    [isFull() ? ICON.unfull : ICON.full, isFull() ? tr`Вийти з повного екрана` : tr`На весь екран`, toggleFull, 'Alt+Enter']]);
 }
 // ---- копіювання малюнків: Ctrl+C, потім Ctrl+V під курсором, також на іншому графіку ----
 let clip = null;
 const spot = v => { const c = v.cross; return c && (c.paneId ?? 'candle_pane') === 'candle_pane' ? v.pointAt(c.x, c.y) : null; };
 function copyDrawing(view = panelOwner) {
   const d = view?.drawings.copy();
-  if (d) { clip = { d, asset: view.asset.id }; notice('Скопійовано. Ctrl+V вставить під курсором', 2500); }
+  if (d) { clip = { d, asset: view.asset.id }; notice(tr`Скопійовано. Ctrl+V вставить під курсором`, 2500); }
   return !!d;
 }
 function pasteDrawing(view = hover || active(), at = spot(view)) {
   if (!clip || !view?.asset) return false;
-  if (!at && clip.asset !== view.asset.id) notice('Наведіть курсор на графік і натисніть Ctrl+V ще раз');
+  if (!at && clip.asset !== view.asset.id) notice(tr`Наведіть курсор на графік і натисніть Ctrl+V ще раз`);
   else view.drawings.paste(clip.d, at);
   return true;
 }
@@ -484,16 +485,16 @@ $('fullBtn').innerHTML = ICON.full; $('unfull').innerHTML = ICON.unfull; $('full
 function editPosition(view, d) {
   const dlg = $('posDlg'), p = view.asset.precision, [e, t, s] = d.points.map(x => +x.value.toFixed(p)), long = d.side === 'long';
   const field = (label, value) => { const i = h('input', { value, inputMode: 'decimal', autocomplete: 'off' }); return { i, row: h('label', {}, label, i) }; };
-  const f = { entry: field('Вхід', e), stop: field('Стоп', s), target: field('Ціль', t), deposit: field('Депозит, $', prefs.risk.deposit), pct: field('Ризик на угоду, %', prefs.risk.pct), lev: field('Плече', prefs.risk.lev) };
-  const out = h('p'), ok = h('button', { className: 'primary', textContent: 'Готово' });
+  const f = { entry: field(tr`Вхід`, e), stop: field(tr`Стоп`, s), target: field(tr`Ціль`, t), deposit: field(tr`Депозит, $`, prefs.risk.deposit), pct: field(tr`Ризик на угоду, %`, prefs.risk.pct), lev: field(tr`Плече`, prefs.risk.lev) };
+  const out = h('p'), ok = h('button', { className: 'primary', textContent: tr`Готово` });
   const read = () => Object.fromEntries(Object.entries(f).map(([k, x]) => [k, Number(x.i.value.replace(/\s/g, '').replace(',', '.'))]));
-  const check = v => (Object.values(v).some(x => !(x > 0)) ? 'Усі числа мають бути більші за нуль'
-    : long ? (v.stop >= v.entry ? 'У лонгу стоп має бути нижче входу' : v.target <= v.entry ? 'У лонгу ціль має бути вище входу' : '')
-      : v.stop <= v.entry ? 'У шорті стоп має бути вище входу' : v.target >= v.entry ? 'У шорті ціль має бути нижче входу' : '');
+  const check = v => (Object.values(v).some(x => !(x > 0)) ? tr`Усі числа мають бути більші за нуль`
+    : long ? (v.stop >= v.entry ? tr`У лонгу стоп має бути нижче входу` : v.target <= v.entry ? tr`У лонгу ціль має бути вище входу` : '')
+      : v.stop <= v.entry ? tr`У шорті стоп має бути вище входу` : v.target >= v.entry ? tr`У шорті ціль має бути нижче входу` : '');
   const show = () => {
     const v = read(), err = check(v), r = position(v);
     ok.disabled = !!err; out.className = err ? 'down' : '';
-    out.textContent = err || `Розмір ${view.asset.legs ? '' : `${amount(r.qty)} ${coin(view.asset)} на `}${money(r.value)}. Маржа ${money(r.margin)}${r.over ? ', це більше за депозит' : ''}. За стопом мінус ${money(r.risk)}, за ціллю плюс ${money(r.profit)}, R/R ${r.rr.toFixed(2)}.`;
+    out.textContent = err || tr`Розмір ${view.asset.legs ? '' : tr`${amount(r.qty)} ${coin(view.asset)} на `}${money(r.value)}. Маржа ${money(r.margin)}${r.over ? tr`, це більше за депозит` : ''}. За стопом мінус ${money(r.risk)}, за ціллю плюс ${money(r.profit)}, R/R ${r.rr.toFixed(2)}.`;
   };
   for (const x of Object.values(f)) x.i.oninput = show;
   ok.onclick = () => {
@@ -505,8 +506,8 @@ function editPosition(view, d) {
     dlg.close();
   };
   dlg.onkeydown = ev => { if (ev.key === 'Enter' && !ok.disabled && ev.target.tagName === 'INPUT') { ev.preventDefault(); ok.click(); } };
-  dlg.replaceChildren(h('h2', { textContent: `${long ? 'Лонг' : 'Шорт'} ${name(view.asset)}` }), h('div', { className: 'fields' }, ...Object.values(f).map(x => x.row)), out,
-    h('p', { textContent: 'Депозит, ризик і плече спільні для всіх позицій. Комісії та фандинг не враховано.' }), h('div', { className: 'row' }, h('button', { textContent: 'Скасувати', onclick: () => dlg.close() }), ok));
+  dlg.replaceChildren(h('h2', { textContent: `${long ? tr`Лонг` : tr`Шорт`} ${name(view.asset)}` }), h('div', { className: 'fields' }, ...Object.values(f).map(x => x.row)), out,
+    h('p', { textContent: tr`Депозит, ризик і плече спільні для всіх позицій. Комісії та фандинг не враховано.` }), h('div', { className: 'row' }, h('button', { textContent: tr`Скасувати`, onclick: () => dlg.close() }), ok));
   show(); dlg.showModal(); f.entry.i.select();
 }
 
@@ -535,7 +536,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---- індикатори активного графіка ----
-const lacks = (v, i) => (v.suits(i) ? '' : i.perp ? 'лише ф’ючерси' : 'немає в пари'); // чому індикатора на цьому активі не видно
+const lacks = (v, i) => (v.suits(i) ? '' : i.perp ? tr`лише ф’ючерси` : tr`немає в пари`); // чому індикатора на цьому активі не видно
 function setInd(v, i, patch) {
   v.cfg.inds[i.name] = { ...v.conf(i), ...patch }; v.applyInd(i);
   // Обсяг показуємо в одному місці: вмикаєш один вигляд, другий вимикається; закрита панель не повертається під ціну
@@ -543,7 +544,7 @@ function setInd(v, i, patch) {
   if (other && (patch.on || i.name === 'VOL')) { v.cfg.inds[other.name] = { ...v.conf(other), on: false }; v.applyInd(other); }
   for (const b of $('indsDlg').querySelectorAll('input[data-ind]')) b.checked = v.conf(LIST.find(x => x.name === b.dataset.ind)).on;
   savePrefs(); paintFavs();
-  if (patch.on && lacks(v, i)) notice(`${i.short}: ${i.perp ? 'дані є лише у ф’ючерсів' : 'у парного графіка немає обсягу'}. Індикатор з’явиться, коли відкриєте інший актив`);
+  if (patch.on && lacks(v, i)) notice(tr`${i.short}: ${i.perp ? tr`дані є лише у ф’ючерсів` : tr`у парного графіка немає обсягу`}. Індикатор з’явиться, коли відкриєте інший актив`);
 }
 $('indsBtn').onclick = () => openInds();
 // focus: індикатор, параметри якого хочуть змінити
@@ -555,14 +556,14 @@ function openInds(focus) {
     const c = v.conf(i), box = h('input', { type: 'checkbox', checked: c.on });
     box.dataset.ind = i.name;
     box.onchange = () => set(i, { on: box.checked, hide: false });
-    const inp = i.params.length ? h('input', { value: c.params.join(', '), title: 'Періоди через кому' }) : null;
+    const inp = i.params.length ? h('input', { value: c.params.join(', '), title: tr`Періоди через кому` }) : null;
     if (inp) {
       if (i.name === focus) target = inp;
-      inp.ariaLabel = 'Параметри ' + i.title;
+      inp.ariaLabel = tr`Параметри ` + i.title;
       inp.onchange = () => {
         const p = inp.value.split(/[,\s]+/).filter(Boolean).map(Number);
         const ok = p.length && p.length <= 5 && p.every((x, j) => x > 0 && x <= 1000 && (Number.isInteger(x) || (i.name === 'T_BOLL' && j === 1))) && (!i.fixed || p.length === i.params.length);
-        if (!ok) { inp.value = v.conf(i).params.join(', '); return notice('Параметри мають бути числами, наприклад ' + i.params.join(', ')); }
+        if (!ok) { inp.value = v.conf(i).params.join(', '); return notice(tr`Параметри мають бути числами, наприклад ` + i.params.join(', ')); }
         set(i, { params: p });
       };
     }
@@ -572,12 +573,13 @@ function openInds(focus) {
   $('indsDlg').showModal();
   if (target) { target.scrollIntoView({ block: 'center' }); target.select(); }
 }
-function levels() { const off = active().toggleLevels(); savePrefs(); notice(off ? 'Авторівні, сесії та профіль сховано. Повернути: Alt+L' : '', 3000); }
+function levels() { const off = active().toggleLevels(); savePrefs(); notice(off ? tr`Авторівні, сесії та профіль сховано. Повернути: Alt+L` : '', 3000); }
 
 // ---- розкладка ----
-const LNAMES = { 1: 'Один графік', '2v': 'Два поруч', '2h': 'Два один над одним', 4: 'Чотири' };
+const LNAMES = { 1: tr`Один графік`, '2v': tr`Два поруч`, '2h': tr`Два один над одним`, 4: tr`Чотири` };
 for (const k of ['1', '2v', '2h', '4']) { const b = iconBtn(ICON[k], LNAMES[k], () => setLayout(k), 'Alt+' + (['1', '2v', '2h', '4'].indexOf(k) + 1)); b.dataset.k = k; $('layouts').append(b); }
-for (const [k, text] of [['s', 'Менші'], ['m', 'Звичайні'], ['l', 'Великі']]) { const b = h('button', { textContent: text, onclick: () => { prefs.size = k; savePrefs(); look(); } }); b.dataset.k = k; $('sizes').append(b); }
+for (const [k, textContent] of [['uk', 'Українська'], ['en', 'English']]) $('langs').append(h('button', { textContent, className: k === LANG ? 'on' : '', onclick: () => { localStorage.lang = k; location.reload(); } }));
+for (const [k, text] of [['s', tr`Менші`], ['m', tr`Звичайні`], ['l', tr`Великі`]]) { const b = h('button', { textContent: text, onclick: () => { prefs.size = k; savePrefs(); look(); } }); b.dataset.k = k; $('sizes').append(b); }
 for (const [k, text] of Object.entries(THEMES)) {
   const card = h('span'), b = h('button', { onclick: () => { prefs.theme = k; savePrefs(); look(); } }, card, text);
   card.dataset.theme = k; card.style.background = 'var(--bg)';
@@ -590,17 +592,18 @@ function look() {
   for (const v of list()) v.restyle();
   paintView(); placeMenu();
 }
-for (const [k, text] of [['cross', 'Перехрестя'], ['time', 'Прокрутка й масштаб (однаковий таймфрейм)'], ['tf', 'Таймфрейм'], ['asset', 'Актив']]) {
+for (const [k, text] of [['cross', tr`${''}Перехрестя`], // порожня вставка відрізняє цей напис від інструмента з такою самою назвою
+   ['time', tr`Прокрутка й масштаб (однаковий таймфрейм)`], ['tf', tr`Таймфрейм`], ['asset', tr`Актив`]]) {
   const box = h('input', { type: 'checkbox' });
   box.dataset.sync = k;
   box.onchange = () => { prefs.sync[k] = box.checked; savePrefs(); if (box.checked && k === 'tf') setTf(active().cfg.tf); if (box.checked && k === 'asset' && cur()) open(cur()); };
   $('syncs').append(h('label', {}, box, text));
 }
-for (const [k, text] of [['', 'Лише значки'], ['1', 'З підписами']]) { const b = h('button', { textContent: text, onclick: () => { prefs.labels = !!k; savePrefs(); paintView(); } }); b.dataset.k = k; $('rails').append(b); }
-for (const [k, text] of [['candle_solid', 'Свічки'], ['candle_up_stroke', 'Порожні'], ['ohlc', 'Бари'], ['area', 'Лінія']]) { const b = h('button', { textContent: text, onclick: () => { active().setType(k); savePrefs(); paintView(); } }); b.dataset.k = k; $('types').append(b); }
+for (const [k, text] of [['', tr`Лише значки`], ['1', tr`З підписами`]]) { const b = h('button', { textContent: text, onclick: () => { prefs.labels = !!k; savePrefs(); paintView(); } }); b.dataset.k = k; $('rails').append(b); }
+for (const [k, text] of [['candle_solid', tr`Свічки`], ['candle_up_stroke', tr`Порожні`], ['ohlc', tr`Бари`], ['area', tr`Лінія`]]) { const b = h('button', { textContent: text, onclick: () => { active().setType(k); savePrefs(); paintView(); } }); b.dataset.k = k; $('types').append(b); }
 function paintView() {
   for (const b of $('types').children) b.classList.toggle('on', b.dataset.k === (active()?.cfg.type || 'candle_solid'));
-  $('viewBtn').innerHTML = ICON[prefs.layout]; $('viewBtn').append(h('span', { className: 'lb', textContent: 'Вигляд' }));
+  $('viewBtn').innerHTML = ICON[prefs.layout]; $('viewBtn').append(h('span', { className: 'lb', textContent: tr`Вигляд` }));
   for (const b of $('themes').children) b.classList.toggle('on', b.dataset.k === prefs.theme);
   for (const b of $('sizes').children) b.classList.toggle('on', b.dataset.k === uiSize());
   for (const b of $('layouts').children) b.classList.toggle('on', b.dataset.k === prefs.layout);
@@ -615,25 +618,25 @@ $('viewMenu').addEventListener('toggle', e => { if (e.newState === 'open') place
 const fileName = () => { const a = cur(), d = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString(); return `${a ? name(a).replace(/[^\w.-]/g, '-') : 'ChartsView'}_${active().cfg.tf}_${d.slice(0, 10)}_${d.slice(11, 16).replace(':', '-')}.png`; };
 function snap() { eachDrawings(d => d.select(null)); return shoot($('grid'), [...views.values()]); }
 async function copyShot() {
-  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': snap() })]); notice('Знімок скопійовано, можна вставляти'); } // браузер вимагає почати копіювання одразу після натискання
-  catch (e) { notice('Не вдалося скопіювати: ' + e.message + '. Спробуйте завантажити файл'); }
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': snap() })]); notice(tr`Знімок скопійовано, можна вставляти`); } // браузер вимагає почати копіювання одразу після натискання
+  catch (e) { notice(tr`Не вдалося скопіювати: ` + e.message + tr`. Спробуйте завантажити файл`); }
 }
 async function saveShot() {
   try {
     const url = URL.createObjectURL(await snap()), l = h('a', { href: url, download: fileName() });
     const f = phone.matches && new File([await (await fetch(url)).blob()], l.download, { type: 'image/png' });
     if (f && navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); // на телефоні зручніше поділитись чи зберегти у фото
-    l.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); notice('Знімок збережено: ' + l.download);
-  } catch (e) { if (e.name !== 'AbortError') notice('Не вдалося зробити знімок: ' + e.message); }
+    l.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); notice(tr`Знімок збережено: ` + l.download);
+  } catch (e) { if (e.name !== 'AbortError') notice(tr`Не вдалося зробити знімок: ` + e.message); }
 }
 $('shotBtn').innerHTML = ICON.shot;
-for (const [icon, text, fn] of [[ICON.copy, 'Скопіювати знімок', copyShot], [ICON.save, 'Завантажити файл', saveShot]]) {
+for (const [icon, text, fn] of [[ICON.copy, tr`Скопіювати знімок`, copyShot], [ICON.save, tr`Завантажити файл`, saveShot]]) {
   const b = h('button', { className: 'pick', onclick: () => { $('shotMenu').hidePopover(); fn(); } }); b.innerHTML = icon; b.append(text); $('shotMenu').append(b);
 }
 $('shotMenu').addEventListener('toggle', e => { if (e.newState !== 'open') return; const r = $('shotBtn').getBoundingClientRect(), m = $('shotMenu'); m.style.top = r.bottom + 6 + 'px'; m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px'; });
 new ResizeObserver(() => closeFly()).observe($('tools'));
-$('indsBtn').innerHTML = ICON.inds; $('indsBtn').append(h('span', { className: 'lb', textContent: 'Індикатори' }));
-$('watchBtn').innerHTML = ICON.list; $('star').innerHTML = ICON.star; $('star').append(h('span', { textContent: 'У вотчліст' }));
+$('indsBtn').innerHTML = ICON.inds; $('indsBtn').append(h('span', { className: 'lb', textContent: tr`Індикатори` }));
+$('watchBtn').innerHTML = ICON.list; $('star').innerHTML = ICON.star; $('star').append(h('span', { textContent: tr`У вотчліст` }));
 
 // ---- відкриття активу ----
 async function open(a) {
@@ -652,10 +655,10 @@ function head() {
   const a = cur();
   if (!a) return;
   const s = $('symbol');
-  if (s.dataset.id !== a.id) { s.dataset.id = a.id; s.replaceChildren(mark(a), h('span', {}, tick(a), h('small', { textContent: a.legs ? 'Парний графік' : a.market === 'perp' ? 'Ф’ючерс' : 'Спот' }))); s.insertAdjacentHTML('beforeend', ICON.down); $('mSym').replaceChildren(mark(a), h('span', {}, tick(a), h('small'))); }
+  if (s.dataset.id !== a.id) { s.dataset.id = a.id; s.replaceChildren(mark(a), h('span', {}, tick(a), h('small', { textContent: a.legs ? tr`Парний графік` : a.market === 'perp' ? tr`Ф’ючерс` : tr`Спот` }))); s.insertAdjacentHTML('beforeend', ICON.down); $('mSym').replaceChildren(mark(a), h('span', {}, tick(a), h('small'))); }
   const on = watch.includes(a.id);
   $('star').classList.toggle('on', on);
-  $('star').dataset.tip = $('star').ariaLabel = on ? `Прибрати зі списку «${curList().name}»` : `Додати у список «${curList().name}»`;
+  $('star').dataset.tip = $('star').ariaLabel = on ? tr`Прибрати зі списку «${curList().name}»` : tr`Додати у список «${curList().name}»`;
 }
 function showPrice() {
   const a = cur(), p = active()?.price, q = a && quotes[a.id];
@@ -666,7 +669,7 @@ function showPrice() {
   const r = $('facts').querySelector('.range');
   if (r && q?.high > q?.low && p != null) r.style.setProperty('--at', Math.max(0, Math.min(100, (p - q.low) / (q.high - q.low) * 100)) + '%');
 }
-const TFNAMES = ['1 хвилина', '5 хвилин', '15 хвилин', '30 хвилин', '1 година', '4 години', '1 день', '1 тиждень'];
+const TFNAMES = [tr`1 хвилина`, tr`5 хвилин`, tr`15 хвилин`, tr`30 хвилин`, tr`1 година`, tr`4 години`, tr`1 день`, tr`1 тиждень`];
 Object.entries(TFS).forEach(([tf, [label]], i) => {
   const b = h('button', { textContent: label, onclick: () => setTf(tf) });
   b.dataset.tf = tf; b.dataset.tip = TFNAMES[i]; b.dataset.key = i + 1; b.className = 'strong'; $('tfs').append(b);
@@ -689,12 +692,12 @@ async function tipRange(b, r) { const v = active(); if (v?.asset) b.dataset.tip 
 const together = v => list().filter(o => o === v || (o.asset && (prefs.sync.tf || (prefs.sync.time && o.cfg.tf === v.cfg.tf))));
 async function travel(v, tf, goal) { // goal(view): куди показати
   if (v.replay) replay.stop();
-  const all = together(v), slow = setTimeout(() => notice('Завантажую історію…', 0), 600);
+  const all = together(v), slow = setTimeout(() => notice(tr`Завантажую історію…`, 0), 600);
   if (tool) stopTool();
   const jobs = all.map(async o => o.go(tf, await goal(o)));
   resub(); savePrefs(); tfs();
   const done = await jobs[all.indexOf(v)];
-  clearTimeout(slow); if ($('notice').textContent === 'Завантажую історію…') notice('');
+  clearTimeout(slow); if ($('notice').textContent === tr`Завантажую історію…`) notice('');
   savePrefs(); tfs();
   return done;
 }
@@ -716,13 +719,13 @@ function goDate() {
     const now = Date.now(), wide = v.step >= 864e5, at = Math.min(now, wide ? Date.parse(date) : +new Date(`${date}T${$('timeIn').value || '00:00'}`)), old = v.cfg.tf, tf = tfForDate(old, at, now);
     const r = await travel(v, tf, () => ({ at }));
     if (!r) return;
-    if (r.first > at) notice(`${r.more ? 'Вдалося завантажити історію лише з' : `Історія ${name(v.asset)} починається`} ${dateText(r.first, 7 * 864e5)}`);
-    else if (tf !== old) notice(`Так далеко показую ${BARS[tf]}і свічки: ${BARS[old]}их було б забагато`);
+    if (r.first > at) notice(`${r.more ? tr`Вдалося завантажити історію лише з` : tr`Історія ${name(v.asset)} починається`} ${dateText(r.first, 7 * 864e5)}`);
+    else if (tf !== old) notice(tr`Так далеко показую ${BARS[tf]}і свічки: ${BARS[old]}их було б забагато`);
   };
   d.showModal(); $('dateIn').focus();
 }
 const zone = () => { const m = -new Date().getTimezoneOffset(), a = Math.abs(m); return 'UTC' + (m ? (m > 0 ? '+' : '−') + Math.floor(a / 60) + (a % 60 ? ':' + a % 60 : '') : ''); };
-(function tickClock() { $('clock').textContent = `${new Date().toLocaleTimeString('uk')} ${zone()}`; setTimeout(tickClock, 1005 - Date.now() % 1000); })();
+(function tickClock() { $('clock').textContent = `${new Date().toLocaleTimeString(LOCALE)} ${zone()}`; setTimeout(tickClock, 1005 - Date.now() % 1000); })();
 
 // ---- вотчліст ----
 const curList = () => lists.find(l => l.id === prefs.list) || lists[0];
@@ -732,7 +735,7 @@ let watching = Promise.resolve();
 const changeLists = change => (watching = watching.then(async () => {
   const next = structuredClone(lists);
   if (change(next) === false) return false;
-  try { await api('state?key=lists&cid=' + (cid || ''), next); } catch (e) { notice('Вотчліст не збережено: ' + e.message); return false; }
+  try { await api('state?key=lists&cid=' + (cid || ''), next); } catch (e) { notice(tr`Вотчліст не збережено: ` + e.message); return false; }
   setLists(next); head(); renderWatch(); stats();
   return true;
 }));
@@ -747,30 +750,30 @@ async function toggleWatch(a, add = !watch.includes(a.id)) {
     l.items = add ? [...l.items, a.id] : l.items.filter(x => x !== a.id);
   });
   if (!done) return;
-  if (add) notice(`${full(a)} додано у «${title}»`);
-  else notice(`${full(a)} прибрано з «${title}»`, 10000, () => changeLists(all => { const l = all.find(x => x.id === id); if (!l || l.items.includes(a.id)) return false; l.items.splice(at, 0, a.id); }));
+  if (add) notice(tr`${full(a)} додано у «${title}»`);
+  else notice(tr`${full(a)} прибрано з «${title}»`, 10000, () => changeLists(all => { const l = all.find(x => x.id === id); if (!l || l.items.includes(a.id)) return false; l.items.splice(at, 0, a.id); }));
   if (add) [...$('watch').querySelectorAll('.w')].find(x => x.dataset.id === a.id)?.scrollIntoView({ block: 'nearest' });
 }
 function pickList(id) { prefs.list = id; savePrefs(); setLists(lists); head(); renderWatch(); }
 async function newList() {
-  const title = await ask('Назва нового списку');
+  const title = await ask(tr`Назва нового списку`);
   if (!title) return;
   const id = 'l' + Date.now().toString(36);
   if (await changeLists(all => { all.push({ id, name: title, items: [] }); })) pickList(id);
 }
 async function renameList(l) {
-  const title = await ask('Назва списку', l.name);
+  const title = await ask(tr`Назва списку`, l.name);
   if (title && title !== l.name) changeLists(all => { const x = all.find(y => y.id === l.id); if (!x) return false; x.name = title; });
 }
 async function removeList(l) {
-  if (l.items.length && !await sure(`Видалити список «${l.name}»?`, `У ньому ${l.items.length} ${l.items.length === 1 ? 'актив' : l.items.length < 5 ? 'активи' : 'активів'}. Малюнки на графіках залишаться.`, 'Видалити')) return;
+  if (l.items.length && !await sure(tr`Видалити список «${l.name}»?`, tr`У ньому ${l.items.length} ${l.items.length === 1 ? tr`актив` : l.items.length < 5 ? tr`активи` : tr`активів`}. Малюнки на графіках залишаться.`, tr`Видалити`)) return;
   changeLists(all => { const i = all.findIndex(x => x.id === l.id); if (i < 0 || all.length < 2) return false; all.splice(i, 1); });
 }
 function openLists(at) {
   const m = $('listMenu'), act = fn => () => { m.hidePopover(); fn(); };
   m.replaceChildren(...lists.map(l => h('div', { className: 'line' }, h('button', { className: 'pick' + (l === curList() ? ' on' : ''), onclick: act(() => pickList(l.id)) }, h('span', { textContent: l.name }), h('small', { textContent: l.items.length })),
-    small(ICON.edit, 'Перейменувати', act(() => renameList(l))), lists.length > 1 ? small(ICON.trash, 'Видалити список', act(() => removeList(l))) : null)), h('hr'),
-  (b => { b.className = 'pick'; return b; })(withIcon(ICON.plus, 'Новий список', act(newList))), h('hr'), h('h2', { textContent: 'Порядок' }),
+    small(ICON.edit, tr`Перейменувати`, act(() => renameList(l))), lists.length > 1 ? small(ICON.trash, tr`Видалити список`, act(() => removeList(l))) : null)), h('hr'),
+  (b => { b.className = 'pick'; return b; })(withIcon(ICON.plus, tr`Новий список`, act(newList))), h('hr'), h('h2', { textContent: tr`Порядок` }),
   ...Object.entries(SORTS).map(([k, textContent]) => h('button', { className: 'pick sort' + (k === prefs.sort ? ' on' : ''), textContent, onclick: act(() => setSort(k)) })));
   m.showPopover();
   const r = at.getBoundingClientRect();
@@ -779,7 +782,7 @@ function openLists(at) {
 const withIcon = (icon, text, onclick) => { const b = h('button', { onclick }); b.innerHTML = icon; b.append(text); return b; };
 const small = (icon, tip, onclick) => { const b = iconBtn(icon, tip, onclick); b.className = 'mini'; return b; };
 $('star').onclick = () => cur() && toggleWatch(cur());
-const SINCE = 'Зміна від початку доби, 00:00 UTC'; $('chg').dataset.tip = SINCE;
+const SINCE = tr`Зміна від початку доби, 00:00 UTC`; $('chg').dataset.tip = SINCE;
 // Один рядок на актив, колонки як у TradingView
 function renderWatch() {
   if (rowDrag.busy) return; // домалюємо, коли рядок відпустять
@@ -787,21 +790,21 @@ function renderWatch() {
   const group = (title, kind) => {
     const list = all.filter(a => a.kind === kind);
     return list.length ? [h('h2', { textContent: title }), ...list.map(a => {
-      const x = iconBtn(ICON.trash, 'Прибрати ' + full(a), e => { e.stopPropagation(); if (e.detail < 2) toggleWatch(a); }); // другий клік подвійного влучив би вже в сусідній рядок
+      const x = iconBtn(ICON.trash, tr`Прибрати ` + full(a), e => { e.stopPropagation(); if (e.detail < 2) toggleWatch(a); }); // другий клік подвійного влучив би вже в сусідній рядок
       x.title = ' '; x.classList.add('del');
       const twin = names.indexOf(name(a)) !== names.lastIndexOf(name(a)); // та сама назва з різних бірж: показуємо біржу
       const r = h('div', { className: 'w' + (cur()?.id === a.id ? ' on' : ''), tabIndex: 0, title: full(a), onclick: () => { open(a); if (phone.matches) showWatch(false); } },
-        h('div', { className: 'name' }, mark(a), tick(a), twin ? h('small', { className: 'twin', textContent: a.sourceName }) : null, h('small', { className: 'sub', textContent: a.legs ? 'Парний графік' : (a.market === 'perp' ? 'Ф’ючерс · ' : 'Спот · ') + a.sourceName })),
+        h('div', { className: 'name' }, mark(a), tick(a), twin ? h('small', { className: 'twin', textContent: a.sourceName }) : null, h('small', { className: 'sub', textContent: a.legs ? tr`Парний графік` : (a.market === 'perp' ? tr`Ф’ючерс · ` : tr`Спот · `) + a.sourceName })),
         h('span', { className: 'p' }), h('span', { className: 'd' }), h('span', { className: 'c' }), x);
       r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) r.onclick(); };
       r.dataset.id = a.id; r.dataset.kind = kind; return r;
     })] : [];
   };
   const which = h('button', { className: 'which', onclick: () => openLists(which) }, h('b', { textContent: curList().name })); which.insertAdjacentHTML('beforeend', ICON.down);
-  which.dataset.tip = 'Вибрати або створити список';
-  const groups = [...group('Парні графіки', 'pair'), ...group('Крипта', 'crypto'), ...group('Метали, індекси, акції', 'tradfi')];
-  $('watch').replaceChildren(h('div', { className: 'top' }, h('button', { className: 'me', ariaLabel: 'Профілі', onclick: () => $('meBtn').click() }, ...profiles.filter(p => p.id === me).map(avatar)), which, withIcon(ICON.plus, 'Додати', () => openSearch('', true))),
-    ...(groups.length ? [h('div', { className: 'rows' }, h('div', { className: 'cols' }, ...['Інструмент', 'Ціна', 'Зміна', '%'].map((textContent, i) => h('span', { textContent, title: i > 1 ? SINCE : '' }))), ...groups)] : [h('p', { className: 'empty', textContent: 'Список порожній. Натисніть «Додати», щоб вибрати перший актив.' })]));
+  which.dataset.tip = tr`Вибрати або створити список`;
+  const groups = [...group(tr`Парні графіки`, 'pair'), ...group(tr`Крипта`, 'crypto'), ...group(tr`Метали, індекси, акції`, 'tradfi')];
+  $('watch').replaceChildren(h('div', { className: 'top' }, h('button', { className: 'me', ariaLabel: tr`Профілі`, onclick: () => $('meBtn').click() }, ...profiles.filter(p => p.id === me).map(avatar)), which, withIcon(ICON.plus, tr`Додати`, () => openSearch('', true))),
+    ...(groups.length ? [h('div', { className: 'rows' }, h('div', { className: 'cols' }, ...[tr`Інструмент`, tr`Ціна`, tr`Зміна`, '%'].map((textContent, i) => h('span', { textContent, title: i > 1 ? SINCE : '' }))), ...groups)] : [h('p', { className: 'empty', textContent: tr`Список порожній. Натисніть «Додати», щоб вибрати перший актив.` })]));
   paintQuotes();
 }
 const way = n => (n == null ? '' : n >= 0 ? 'up' : 'down');
@@ -822,7 +825,7 @@ function paintQuotes() {
   }
 }
 const rowDrag = dragRows($('watch'), {
-  locked: () => { if (prefs.sort) notice(`Зараз порядок списку: ${SORTS[prefs.sort].toLowerCase()}. Щоб перетягувати, виберіть «Мій порядок» у меню списку`); return !!prefs.sort; },
+  locked: () => { if (prefs.sort) notice(tr`Зараз порядок списку: ${SORTS[prefs.sort].toLowerCase()}. Щоб перетягувати, виберіть «Мій порядок» у меню списку`); return !!prefs.sort; },
   drop(ids) {
     const { id } = curList();
     if (!ids) return renderWatch();
@@ -848,9 +851,9 @@ function showWatch(on) {
 addEventListener('popstate', () => { if (phone.matches && $('watch').hidden) showWatch(true); });
 const mobile = phoneUi(phone, { search: () => openSearch(), inds: () => $('indsBtn').click(), stopTool: () => { closeFly(); stopTool(); }, showList: () => showWatch(true),
   menu: () => { const a = cur(), on = a && watch.includes(a.id); return [
-    a && [ICON.star, on ? `Прибрати зі списку «${curList().name}»` : `Додати у список «${curList().name}»`, () => toggleWatch(a), on],
-    [ICON.bell, 'Сповіщення', () => bells.open()], [ICON.replay, 'Повтор історії', () => replay.start()],
-    [ICON.save, 'Поділитися знімком', saveShot], [ICON.copy, 'Скопіювати знімок', copyShot], [ICON[1], 'Стиль', () => $('viewMenu').showPopover()]].filter(Boolean); } });
+    a && [ICON.star, on ? tr`Прибрати зі списку «${curList().name}»` : tr`Додати у список «${curList().name}»`, () => toggleWatch(a), on],
+    [ICON.bell, tr`Сповіщення`, () => bells.open()], [ICON.replay, tr`Повтор історії`, () => replay.start()],
+    [ICON.save, tr`Поділитися знімком`, saveShot], [ICON.copy, tr`Скопіювати знімок`, copyShot], [ICON[1], tr`Стиль`, () => $('viewMenu').showPopover()]].filter(Boolean); } });
 phone.addEventListener('change', () => { $('watch').hidden = !phone.matches && !prefs.watchOpen; });
 $('watchBtn').onclick = () => showWatch($('watch').hidden);
 
@@ -862,23 +865,23 @@ KEYS['.'] = '/'; // клавіша «/» в українській розкла�
 const latin = s => (/[а-яіїєґ]/i.test(s) ? [...s.toLowerCase()].map(c => KEYS[c] ?? c).join('') : s.toLowerCase());
 function openSearch(text = '', add = false) {
   adding = add;
-  $('searchTitle').textContent = add ? `Додати у «${curList().name}»` : 'Відкрити актив'; paintFilters();
+  $('searchTitle').textContent = add ? tr`Додати у «${curList().name}»` : tr`Відкрити актив`; paintFilters();
   $('q').value = text; $('searchDlg').showModal(); $('q').focus(); runSearch();
 }
 const filter = { market: '', quote: '' };
 function paintFilters() {
   const set = (key, options) => h('div', { className: 'seg' }, ...options.map(([value, text]) => h('button', { textContent: text, className: filter[key] === value ? 'on' : '', onclick: () => { filter[key] = value; paintFilters(); runSearch(); $('q').focus(); } })));
-  $('filters').replaceChildren(set('market', [['', 'Усі'], ['spot', 'Спот'], ['perp', 'Ф’ючерси .P']]), set('quote', [['', 'Усі'], ['USDT', 'USDT'], ['USDC', 'USDC']]));
+  $('filters').replaceChildren(set('market', [['', tr`Усі`], ['spot', tr`Спот`], ['perp', tr`Ф’ючерси .P`]]), set('quote', [['', tr`Усі`], ['USDT', 'USDT'], ['USDC', 'USDC']]));
 }
 // Зірочка в рядку пошуку: додає чи прибирає, не закриваючи пошуку
 function starBtn(a) {
   const b = iconBtn(ICON.star, '', async () => { b.disabled = true; await toggleWatch(a); b.disabled = false; paint(); });
-  const paint = () => { const on = watch.includes(a.id); b.className = 'star' + (on ? ' on' : ''); b.dataset.tip = b.ariaLabel = (on ? 'Прибрати зі списку «' : 'Додати у список «') + curList().name + '»'; };
+  const paint = () => { const on = watch.includes(a.id); b.className = 'star' + (on ? ' on' : ''); b.dataset.tip = b.ariaLabel = (on ? tr`Прибрати зі списку «${curList().name}»` : tr`Додати у список «${curList().name}»`); };
   paint(); return b;
 }
 async function runSearch() {
   const mine = ++searchNo;
-  if (!$('results').children.length) $('results').textContent = 'Завантажую список активів…';
+  if (!$('results').children.length) $('results').textContent = tr`Завантажую список активів…`;
   try {
     const q = $('q').value;
     const find = text => api(`search?q=${enc(text)}&market=${filter.market}&quote=${filter.quote}`);
@@ -886,14 +889,14 @@ async function runSearch() {
     if (!list.length && latin(q) !== q.toLowerCase()) list = await find(latin(q));
     if (mine !== searchNo) return;
     $('results').replaceChildren(...(list.length ? list.map(a => h('div', { className: 'line' }, h('button', { className: 'r', onclick: () => pick(a) },
-      mark(a), tick(a), h('span', { className: 'from', textContent: a.sourceName }), h('span', { className: 'dim', textContent: a.legs ? '' : usd(a.volume) })), starBtn(a))) : ['Нічого не знайдено']));
-  } catch (e) { if (mine === searchNo) $('results').textContent = 'Пошук не спрацював: ' + e.message; }
+      mark(a), tick(a), h('span', { className: 'from', textContent: a.sourceName }), h('span', { className: 'dim', textContent: a.legs ? '' : usd(a.volume) })), starBtn(a))) : [tr`Нічого не знайдено`]));
+  } catch (e) { if (mine === searchNo) $('results').textContent = tr`Пошук не спрацював: ` + e.message; }
 }
 async function pick(a) {
   const add = adding;
   $('searchDlg').close();
   if (phone.matches && !add) showWatch(false);
-  if (add && watch.includes(a.id)) notice(`${full(a)} уже є у «${curList().name}»`);
+  if (add && watch.includes(a.id)) notice(tr`${full(a)} уже є у «${curList().name}»`);
   else if (add) await toggleWatch(a, true);
   open(a);
 }
@@ -906,20 +909,20 @@ let exNo = 0;
 async function exchanges(market, quote) {
   const mine = ++exNo, d = $('exDlg'), base = cur().base, g = { base, quote, market };
   const seg = (options, on, go) => h('div', { className: 'seg' }, ...options.map(([v, text]) => h('button', { textContent: text, className: v === on ? 'on' : '', onclick: () => go(v) })));
-  const tabs = h('div', { className: 'tabs' }, seg([['spot', 'Спот'], ['perp', 'Ф’ючерси .P']], market, v => exchanges(v, quote)), seg([...new Set(['USDT', 'USDC', quote])].map(x => [x, x]), quote, v => exchanges(market, v)));
-  const show = (...x) => d.replaceChildren(h('h2', { textContent: name(g) + ' на біржах' }), tabs, ...x);
-  show(h('p', { textContent: 'Порівнюю стакани…' }));
+  const tabs = h('div', { className: 'tabs' }, seg([['spot', tr`Спот`], ['perp', tr`Ф’ючерси .P`]], market, v => exchanges(v, quote)), seg([...new Set(['USDT', 'USDC', quote])].map(x => [x, x]), quote, v => exchanges(market, v)));
+  const show = (...x) => d.replaceChildren(h('h2', { textContent: name(g) + tr` на біржах` }), tabs, ...x);
+  show(h('p', { textContent: tr`Порівнюю стакани…` }));
   if (!d.open) d.showModal();
   try {
     const { band, items } = await api(`compare?base=${enc(base)}&market=${market}&quote=${quote}`);
     if (mine !== exNo) return;
-    if (!items.length) return show(h('p', { textContent: 'Такої пари на цих біржах немає.' }));
+    if (!items.length) return show(h('p', { textContent: tr`Такої пари на цих біржах немає.` }));
     const body = h('tbody', {}, ...items.map((a, i) => h('tr', { tabIndex: 0, className: a.id === cur()?.id ? 'on' : '', onclick: () => { d.close(); open(a); }, onkeydown: e => { if (e.key === 'Enter') { d.close(); open(a); } } },
-      h('td', {}, h('b', { textContent: a.sourceName }), h('div', { className: a.suspicious ? 'down' : 'dim', textContent: a.suspicious ? 'ціна інша, можливо інша монета' : i === 0 && a.depth != null ? 'найліквідніша' : name(a) })),
+      h('td', {}, h('b', { textContent: a.sourceName }), h('div', { className: a.suspicious ? 'down' : 'dim', textContent: a.suspicious ? tr`ціна інша, можливо інша монета` : i === 0 && a.depth != null ? tr`найліквідніша` : name(a) })),
       h('td', { textContent: usd(a.depth) }), h('td', { textContent: a.spread == null ? '—' : a.spread.toFixed(4) + '%' }), h('td', { textContent: usd(a.volume) }))));
-    show(h('table', {}, h('thead', {}, h('tr', {}, ...['Біржа', 'Глибина', 'Спред', 'Обсяг за 24 год'].map(t => h('th', { textContent: t })))), body),
-      h('p', { textContent: `Глибина: скільки грошей стоїть у стакані в межах ±${band.toFixed(2)}% від ціни. Це знімок на цю мить. Якщо глибина майже однакова, вирішує обсяг за добу.` }));
-  } catch (e) { if (mine === exNo) show(h('p', { textContent: 'Не вдалося порівняти: ' + e.message })); }
+    show(h('table', {}, h('thead', {}, h('tr', {}, ...[tr`Біржа`, tr`Глибина`, tr`Спред`, tr`Обсяг за 24 год`].map(t => h('th', { textContent: t })))), body),
+      h('p', { textContent: tr`Глибина: скільки грошей стоїть у стакані в межах ±${band.toFixed(2)}% від ціни. Це знімок на цю мить. Якщо глибина майже однакова, вирішує обсяг за добу.` }));
+  } catch (e) { if (mine === exNo) show(h('p', { textContent: tr`Не вдалося порівняти: ` + e.message })); }
 }
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', e => { if (e.target === d && !d.dataset.must) { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } });
 
@@ -932,15 +935,15 @@ async function derivs() {
   if (a.market === 'perp') { const r = await api('derivs?id=' + enc(a.id)).catch(() => null); if (a.id !== cur()?.id) return; if (r) info = { ...r, id: a.id }; }
   facts();
 }
-async function stats() { disk = await api('stats').catch(() => disk); if (disk) $('disk').textContent = `Історія на диску: ${(disk.bytes / 1048576).toFixed(0)} МБ`; }
+async function stats() { disk = await api('stats').catch(() => disk); if (disk) $('disk').textContent = tr`Історія на диску: ${(disk.bytes / 1048576).toFixed(0)} МБ`; }
 let factsKey = '';
 function facts() {
   $('offline').hidden = !offline;
   const a = cur(), q = a && quotes[a.id];
   if (!a) return;
   const d = info?.id === a.id ? info : null, left = d && Math.max(0, d.next - Date.now());
-  const rows = [['Біржа', a.sourceName], q?.high > q?.low && ['range', num(q.low, a.precision), num(q.high, a.precision)], ...(a.legs || []).map(l => { const x = quotes[l.id]; return x && [name(l), num(x.price, l.precision) + ' ' + pct(x.change), l]; }), q?.volume != null && ['Обсяг за 24 год', usd(q.volume)], d && ['Відкритий інтерес', usd(d.oi)],
-    d && [`Фандинг через ${Math.floor(left / 36e5)} год ${Math.floor(left % 36e5 / 6e4)} хв`, (d.funding * 100).toFixed(4) + '%']].filter(Boolean);
+  const rows = [[tr`Біржа`, a.sourceName], q?.high > q?.low && ['range', num(q.low, a.precision), num(q.high, a.precision)], ...(a.legs || []).map(l => { const x = quotes[l.id]; return x && [name(l), num(x.price, l.precision) + ' ' + pct(x.change), l]; }), q?.volume != null && [tr`Обсяг за 24 год`, usd(q.volume)], d && [tr`Відкритий інтерес`, usd(d.oi)],
+    d && [tr`Фандинг через ${Math.floor(left / 36e5)} год ${Math.floor(left % 36e5 / 6e4)} хв`, (d.funding * 100).toFixed(4) + '%']].filter(Boolean);
   const key = a.id + rows.map(r => r[0].split(' ')[0]);
   if (key === factsKey) { // ті самі показники: міняємо лише числа, щоб не збити клік чи наведення
     [...$('facts').children].forEach((e, i) => { const [label, value, high] = rows[i]; if (label === 'range') { const [x, y] = e.querySelectorAll('span'); x.textContent = value; y.textContent = high; } else if (i) { e.firstChild.textContent = label; e.lastChild.textContent = value; } });
@@ -948,11 +951,11 @@ function facts() {
   }
   factsKey = key;
   $('facts').replaceChildren(...rows.map(([label, value, high]) => {
-    if (high?.id) { const b = h('button', { className: 'fact', onclick: () => open(high) }, h('small', { textContent: label }), h('span', { textContent: value })); b.dataset.tip = 'Відкрити ' + label; return b; } // частина парного графіка
-    if (label === 'range') return h('div', { className: 'fact range' }, h('small', { textContent: 'Мін. і макс. за 24 год' }), h('div', {}, h('span', { textContent: value }), h('span', { textContent: high })), h('i'));
-    if (label !== 'Біржа' || a.legs) return h('div', { className: 'fact' }, h('small', { textContent: label }), h('span', { textContent: value }));
+    if (high?.id) { const b = h('button', { className: 'fact', onclick: () => open(high) }, h('small', { textContent: label }), h('span', { textContent: value })); b.dataset.tip = tr`Відкрити ` + label; return b; } // частина парного графіка
+    if (label === 'range') return h('div', { className: 'fact range' }, h('small', { textContent: tr`Мін. і макс. за 24 год` }), h('div', {}, h('span', { textContent: value }), h('span', { textContent: high })), h('i'));
+    if (label !== tr`Біржа` || a.legs) return h('div', { className: 'fact' }, h('small', { textContent: label }), h('span', { textContent: value }));
     const b = h('button', { className: 'fact', onclick: () => exchanges(a.market, a.quote) }, h('small', { textContent: label }), h('span', { textContent: value }));
-    b.dataset.tip = 'Порівняти біржі'; b.lastChild.insertAdjacentHTML('beforeend', ICON.down); return b;
+    b.dataset.tip = tr`Порівняти біржі`; b.lastChild.insertAdjacentHTML('beforeend', ICON.down); return b;
   }));
   showPrice();
 }
@@ -974,13 +977,13 @@ async function editProfiles(body) {
 }
 function paintProfiles(error) {
   const mine = profiles.find(p => p.id === me);
-  if (mine) { $('meBtn').replaceChildren(avatar(mine)); $('meBtn').ariaLabel = $('meBtn').dataset.tip = 'Профіль: ' + mine.name; }
-  $('whoDlg').replaceChildren(h('h2', { textContent: mine ? 'Профілі' : 'Хто працює?' }), ...profiles.map(p => h('div', { className: 'line' },
-    h('button', { className: 'pick' + (p === mine ? ' on' : ''), onclick: () => enter(p.id) }, avatar(p), h('span', { textContent: p.name }), p === mine ? h('small', { textContent: 'зараз' }) : null),
-    ...(mine ? [small(ICON.edit, 'Перейменувати', async () => { const title = await ask('Ім’я профілю', p.name, 24); if (title && title !== p.name) editProfiles({ op: 'rename', id: p.id, name: title }); }),
-      profiles.length > 1 ? small(ICON.trash, 'Видалити профіль', async () => { if (await sure(`Видалити профіль «${p.name}»?`, 'Усі його вотчлісти, малюнки й налаштування зникнуть назавжди.', 'Видалити')) editProfiles({ op: 'remove', id: p.id }); }) : null] : []))),
-  (b => { b.className = 'pick'; return b; })(withIcon(ICON.plus, 'Новий профіль', async () => { const title = await ask('Ім’я нового профілю', '', 24), r = title && await editProfiles({ op: 'add', name: title }); if (r) enter(r.added); })),
-  h('p', error ? { className: 'down', textContent: error } : { textContent: 'У кожного профілю свої вотчлісти, малюнки й налаштування. Цей браузер запам’ятає вибраний.' }));
+  if (mine) { $('meBtn').replaceChildren(avatar(mine)); $('meBtn').ariaLabel = $('meBtn').dataset.tip = tr`Профіль: ` + mine.name; }
+  $('whoDlg').replaceChildren(h('h2', { textContent: mine ? tr`Профілі` : tr`Хто працює?` }), ...profiles.map(p => h('div', { className: 'line' },
+    h('button', { className: 'pick' + (p === mine ? ' on' : ''), onclick: () => enter(p.id) }, avatar(p), h('span', { textContent: p.name }), p === mine ? h('small', { textContent: tr`зараз` }) : null),
+    ...(mine ? [small(ICON.edit, tr`Перейменувати`, async () => { const title = await ask(tr`Ім’я профілю`, p.name, 24); if (title && title !== p.name) editProfiles({ op: 'rename', id: p.id, name: title }); }),
+      profiles.length > 1 ? small(ICON.trash, tr`Видалити профіль`, async () => { if (await sure(tr`Видалити профіль «${p.name}»?`, tr`Усі його вотчлісти, малюнки й налаштування зникнуть назавжди.`, tr`Видалити`)) editProfiles({ op: 'remove', id: p.id }); }) : null] : []))),
+  (b => { b.className = 'pick'; return b; })(withIcon(ICON.plus, tr`Новий профіль`, async () => { const title = await ask(tr`Ім’я нового профілю`, '', 24), r = title && await editProfiles({ op: 'add', name: title }); if (r) enter(r.added); })),
+  h('p', error ? { className: 'down', textContent: error } : { textContent: tr`У кожного профілю свої вотчлісти, малюнки й налаштування. Цей браузер запам’ятає вибраний.` }));
 }
 $('meBtn').onclick = async () => { profiles = await api('profiles').catch(() => profiles); paintProfiles(); $('whoDlg').showModal(); };
 async function whoAmI(boot) {
@@ -1018,4 +1021,4 @@ fitHead();
   connect(); applyLayout(); renderWatch(); stats(); bells.start().catch(e => console.warn('alerts', e.message));
   if (location.hash.length > 3) { const id = decodeURIComponent(location.hash.slice(1)); history.replaceState(null, '', '/'); openId(id); } // відкрили зі сповіщення
   if (!assets.size) openSearch();
-})().catch(e => notice('Не вдалося запустити: ' + e.message, 0));
+})().catch(e => notice(tr`Не вдалося запустити: ` + e.message, 0));

@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { LIST } from './indicators.js';
 import { big } from './drawings.js';
 import { C } from './theme.js';
@@ -17,7 +18,7 @@ export class Legend {
     this.head = el('div', 'lt', this.name, this.fold); this.price = el('div', 'lp'); this.list = el('div', 'li');
     this.box = el('div', 'legend', this.head, this.price, this.list);
     // «А» і «Л» у порожньому куті між шкалами
-    this.auto = button('А', 'Авто: свічки самі вміщаються по висоті', () => view.setAuto(!view.auto)); this.log = button('Л', 'Логарифмічна шкала', () => view.host.setLog(view));
+    this.auto = button(tr`А`, tr`Авто: свічки самі вміщаються по висоті`, () => view.setAuto(!view.auto)); this.log = button(tr`Л`, tr`Логарифмічна шкала`, () => view.host.setLog(view));
     this.corner = el('div', 'corner', this.auto, this.log);
     view.cell.append(this.box, this.corner);
   }
@@ -57,7 +58,7 @@ export class Legend {
   get folded() { return this.view.cfg.fold ?? !!this.small; }
   #ohlc(c, prev) {
     const base = prev?.close ?? c.open, d = (c.close / base - 1) * 100, color = c.close >= c.open ? C.up : C.down, p = this.view.asset.precision;
-    return (this.small ? [['', c.close]] : [['В', c.open], ['Макс', c.high], ['Мін', c.low], ['З', c.close]]).map(([label, x]) => [label, num(x, p), color]).concat([['', (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + '%', d >= 0 ? C.up : C.down]]);
+    return (this.small ? [['', c.close]] : [[tr`В`, c.open], [tr`Макс`, c.high], [tr`Мін`, c.low], [tr`З`, c.close]]).map(([label, x]) => [label, num(x, p), color]).concat([['', (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(2) + '%', d >= 0 ? C.up : C.down]]);
   }
   #results(i, ind, at) {
     if (i.name === 'T_VOL') { const b = this.view.chart.getDataList()[at]; return b ? [['', big(b.volume ?? 0), b.close >= b.open ? C.up : C.down]] : []; }
@@ -82,8 +83,8 @@ export class Legend {
     this.rows = shown.filter(i => !i.main || !fold).map(i => {
       const conf = v.conf(i), off = conf.hide || v.hiddenByKey(i), values = el('span', 'lv');
       const name = el('span', 'ln', i.short + (conf.params.length ? ' ' + conf.params.join(' ') : ''));
-      const acts = el('span', 'la', button(off ? ICON.eyeOff : ICON.eye, off ? 'Показати' : 'Сховати', () => v.host.hideInd(v, i)),
-        ...(conf.params.length ? [button(ICON.gear, 'Параметри', () => v.host.editInd(v, i))] : []), button(ICON.cross, 'Прибрати з графіка', () => v.host.removeInd(v, i)));
+      const acts = el('span', 'la', button(off ? ICON.eyeOff : ICON.eye, off ? tr`Показати` : tr`Сховати`, () => v.host.hideInd(v, i)),
+        ...(conf.params.length ? [button(ICON.gear, tr`Параметри`, () => v.host.editInd(v, i))] : []), button(ICON.cross, tr`Прибрати з графіка`, () => v.host.removeInd(v, i)));
       const row = el('div', 'lr' + (off ? ' off' : ''), name, values, ...(i.main ? [acts] : [])), sub = i.main ? null : el('div', 'legend sub', row);
       row.dataset.name = acts.dataset.name = i.name;
       if (sub) { acts.className = 'la pane'; v.cell.append(sub, acts); }
@@ -92,6 +93,6 @@ export class Legend {
     this.list.replaceChildren(...this.rows.filter(r => !r.sub).map(r => r.row));
     this.fold.hidden = main.length < (this.small ? 1 : 2);
     this.fold.innerHTML = ICON.down; this.fold.classList.toggle('up', !fold); if (fold) this.fold.append(String(main.length));
-    this.fold.ariaLabel = this.fold.dataset.tip = fold ? 'Показати індикатори' : 'Згорнути список індикаторів';
+    this.fold.ariaLabel = this.fold.dataset.tip = fold ? tr`Показати індикатори` : tr`Згорнути список індикаторів`;
   }
 }

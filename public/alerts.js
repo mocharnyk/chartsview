@@ -1,3 +1,4 @@
+import { tr, LOCALE } from './i18n.js';
 // Сповіщення про ціну на сторінці: лінії на графіку, дзвіночок біля перехрестя, вікно зі списком і дозвіл для пристрою
 import { ICON } from './icons.js';
 import { C } from './theme.js';
@@ -35,13 +36,13 @@ export function alertsUi(t) {
   async function add(a, price, note = '') {
     const p = +Number(price).toFixed(a.precision);
     await change({ op: 'add', asset: a.id, price: p, note });
-    t.notice(`Сповіщу, коли ${name(a)} дійде до ${num(p, a.precision)}`);
+    t.notice(tr`Сповіщу, коли ${name(a)} дійде до ${num(p, a.precision)}`);
     if (can && !enabled() && !localStorage.pushAsked) { localStorage.pushAsked = 1; if (!$('alertDlg').open) open(); } // один раз нагадуємо про дозвіл
   }
 
   // ---- дозвіл для цього пристрою ----
   async function enable() {
-    if (await Notification.requestPermission() !== 'granted') throw new Error('Сповіщення заборонено в налаштуваннях браузера чи системи. Дозвольте їх там і спробуйте ще раз');
+    if (await Notification.requestPermission() !== 'granted') throw new Error(tr`Сповіщення заборонено в налаштуваннях браузера чи системи. Дозвольте їх там і спробуйте ще раз`);
     await navigator.serviceWorker.register('/sw.js');
     const reg = await navigator.serviceWorker.ready, key = Uint8Array.from(atob(data.key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     let sub = await reg.pushManager.getSubscription();
@@ -72,19 +73,19 @@ export function alertsUi(t) {
   function row(x, fired) {
     const a = t.assets.get(x.asset);
     if (!a) return null;
-    const when = fired && new Date(x.fired).toLocaleString('uk', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const when = fired && new Date(x.fired).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const b = h('button', { className: 'pick', onclick: () => { $('alertDlg').close(); t.open(a.id); } }, t.mark(a),
       h('span', {}, h('b', { textContent: name(a) }), h('small', { textContent: [when, x.note].filter(Boolean).join(' · ') || a.sourceName })),
       h('span', { className: x.dir === 'up' ? 'up' : 'down', textContent: (x.dir === 'up' ? '↑ ' : '↓ ') + num(x.price, a.precision) }));
     if (fired) return h('div', { className: 'line' }, b);
-    const del = h('button', { className: 'mini', ariaLabel: 'Прибрати сповіщення', onclick: () => tryTo(() => change({ op: 'remove', id: x.id })) }); del.innerHTML = ICON.trash;
+    const del = h('button', { className: 'mini', ariaLabel: tr`Прибрати сповіщення`, onclick: () => tryTo(() => change({ op: 'remove', id: x.id })) }); del.innerHTML = ICON.trash;
     return h('div', { className: 'line' }, b, del);
   }
   function device() {
-    if (shell) return h('p', { textContent: 'На цей комп’ютер сповіщення приходять, поки ChartsView запущений. Хрестик вікна його не вимикає, а ховає до годинника.' });
-    if (!can) return h('p', { textContent: /iPhone|iPad/.test(navigator.userAgent) ? 'Щоб сповіщення приходили на iPhone, відкрийте ChartsView з іконки на головному екрані.' : 'Цей браузер не вміє отримувати сповіщення закритим. Поки термінал відкритий, їх видно й чути тут.' });
-    return enabled() ? h('div', { className: 'dev' }, h('span', { textContent: 'На цей пристрій сповіщення приходять' }), action('Перевірити', () => change({ op: 'test' })), action('Вимкнути', disable))
-      : h('div', { className: 'dev' }, h('span', { textContent: 'На цей пристрій сповіщення ще не приходять' }), action('Увімкнути', enable, 'primary'));
+    if (shell) return h('p', { textContent: tr`На цей комп’ютер сповіщення приходять, поки ChartsView запущений. Хрестик вікна його не вимикає, а ховає до годинника.` });
+    if (!can) return h('p', { textContent: /iPhone|iPad/.test(navigator.userAgent) ? tr`Щоб сповіщення приходили на iPhone, відкрийте ChartsView з іконки на головному екрані.` : tr`Цей браузер не вміє отримувати сповіщення закритим. Поки термінал відкритий, їх видно й чути тут.` });
+    return enabled() ? h('div', { className: 'dev' }, h('span', { textContent: tr`На цей пристрій сповіщення приходять` }), action(tr`Перевірити`, () => change({ op: 'test' })), action(tr`Вимкнути`, disable))
+      : h('div', { className: 'dev' }, h('span', { textContent: tr`На цей пристрій сповіщення ще не приходять` }), action(tr`Увімкнути`, enable, 'primary'));
   }
   let price, note, forId = '';
   function paint() {
@@ -92,17 +93,17 @@ export function alertsUi(t) {
     if (a && forId !== a.id) {
       forId = a.id;
       price = h('input', { inputMode: 'decimal', autocomplete: 'off', value: v.price == null || v.replay ? '' : v.price.toFixed(a.precision) });
-      note = h('input', { maxLength: 80, autocomplete: 'off', placeholder: 'необов’язково' });
+      note = h('input', { maxLength: 80, autocomplete: 'off', placeholder: tr`необов’язково` });
       for (const i of [price, note]) i.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); d.querySelector('.put').click(); } };
     }
     const here = data.list.filter(x => x.asset === a?.id), rest = data.list.filter(x => x.asset !== a?.id);
-    const close = h('button', { className: 'mini', ariaLabel: 'Закрити', onclick: () => d.close() }); close.innerHTML = ICON.cross;
-    d.replaceChildren(h('h2', {}, 'Сповіщення', close), device(),
-      ...(a ? [h('div', { className: 'new' }, h('label', {}, `Ціна ${name(a)}`, price), h('label', {}, 'Нотатка', note),
-        action('Поставити', async () => { await add(a, price.value.replace(/\s/g, '').replace(',', '.'), note.value); note.value = ''; }, 'primary put'))] : []),
-      ...(data.list.length ? [h('h3', { textContent: 'Чекають' }), ...[...here, ...rest].map(x => row(x)).filter(Boolean)]
-        : [h('p', { textContent: 'Сповіщень ще немає. Найшвидше так: наведіть курсор на потрібну ціну (на телефоні затримайте палець) і натисніть дзвіночок праворуч.' })]),
-      ...(data.log.length ? [h('h3', {}, 'Спрацювали', h('button', { className: 'link', textContent: 'Очистити', onclick: () => tryTo(() => change({ op: 'clear' })) })), ...data.log.map(x => row(x, true)).filter(Boolean)] : []));
+    const close = h('button', { className: 'mini', ariaLabel: tr`Закрити`, onclick: () => d.close() }); close.innerHTML = ICON.cross;
+    d.replaceChildren(h('h2', {}, tr`Сповіщення`, close), device(),
+      ...(a ? [h('div', { className: 'new' }, h('label', {}, tr`Ціна ${name(a)}`, price), h('label', {}, tr`Нотатка`, note),
+        action(tr`Поставити`, async () => { await add(a, price.value.replace(/\s/g, '').replace(',', '.'), note.value); note.value = ''; }, 'primary put'))] : []),
+      ...(data.list.length ? [h('h3', { textContent: tr`Чекають` }), ...[...here, ...rest].map(x => row(x)).filter(Boolean)]
+        : [h('p', { textContent: tr`Сповіщень ще немає. Найшвидше так: наведіть курсор на потрібну ціну (на телефоні затримайте палець) і натисніть дзвіночок праворуч.` })]),
+      ...(data.log.length ? [h('h3', {}, tr`Спрацювали`, h('button', { className: 'link', textContent: tr`Очистити`, onclick: () => tryTo(() => change({ op: 'clear' })) })), ...data.log.map(x => row(x, true)).filter(Boolean)] : []));
   }
   function open() { forId = ''; paint(); $('alertDlg').showModal(); document.activeElement?.blur(); }
 
@@ -120,7 +121,7 @@ export function alertsUi(t) {
   function fired(m) { t.notice(`${m.title}. ${m.body}`, 20000); if (shell) shell.postMessage({ alert: m }); else beep(); }
 
   // ---- дзвіночок біля перехрестя: одне натискання ставить сповіщення на цій ціні ----
-  const bell = h('button', { className: 'bell', hidden: true, ariaLabel: 'Сповістити на цій ціні' }); bell.innerHTML = ICON.bell;
+  const bell = h('button', { className: 'bell', hidden: true, ariaLabel: tr`Сповістити на цій ціні` }); bell.innerHTML = ICON.bell;
   let spot = null;
   bell.onclick = () => { const s = spot; bell.hidden = true; if (s) tryTo(() => add(s.a, s.price)); };
   bell.onmouseleave = () => { bell.hidden = true; };

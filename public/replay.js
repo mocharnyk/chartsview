@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // Повтор історії: графік зупиняється на вибраній свічці й далі йде по одній, ніби наживо
 import { ICON } from './icons.js';
 import { dateText } from './scale.js';
@@ -8,13 +9,13 @@ export function replayUi(t) {
   const { h } = t, box = $('replay');
   let v = null, state = '', speed = 0, timer = 0, moving = false, wait = 0; // state: '' | 'pick' | 'on'
   const btn = (icon, tip, fn, key) => { const b = h('button', { onclick: fn, ariaLabel: tip }); b.dataset.tip = tip; if (key) b.dataset.key = key; b.innerHTML = icon; return b; };
-  const back = btn(ICON.stepBack, 'На свічку назад', () => go(-1), '←'), play = btn(ICON.play, 'Пуск або пауза', () => toggle(), 'Пробіл'), next = btn(ICON.step, 'Наступна свічка', () => go(1), '→');
-  const rate = h('button', { className: 'rate', onclick: () => { speed = (speed + 1) % SPEEDS.length; paint(); } }), when = h('span'), quit = btn(ICON.cross, 'Вийти з повтору', () => stop());
-  rate.dataset.tip = 'Швидкість';
+  const back = btn(ICON.stepBack, tr`На свічку назад`, () => go(-1), '←'), play = btn(ICON.play, tr`Пуск або пауза`, () => toggle(), tr`Пробіл`), next = btn(ICON.step, tr`Наступна свічка`, () => go(1), '→');
+  const rate = h('button', { className: 'rate', onclick: () => { speed = (speed + 1) % SPEEDS.length; paint(); } }), when = h('span'), quit = btn(ICON.cross, tr`Вийти з повтору`, () => stop());
+  rate.dataset.tip = tr`Швидкість`;
 
   function paint() {
     $('replayBtn').classList.toggle('on', !!state); box.hidden = !state;
-    if (state === 'pick') box.replaceChildren(h('span', { textContent: 'Натисніть на свічку, з якої почати' }), quit);
+    if (state === 'pick') box.replaceChildren(h('span', { textContent: tr`Натисніть на свічку, з якої почати` }), quit);
     if (state !== 'on') return;
     if (box.firstChild !== back) box.replaceChildren(back, play, next, rate, when, quit);
     const name = timer ? 'pause' : 'play';
@@ -32,8 +33,8 @@ export function replayUi(t) {
     let ok = false;
     try {
       ok = by < 0 ? v.replayBack() : await v.replayNext();
-      if (!ok && by > 0 && state === 'on') { pause(); t.notice('Далі свічок ще немає: це вже теперішній час'); }
-    } catch (e) { pause(); t.notice('Не вдалося завантажити свічки: ' + e.message); }
+      if (!ok && by > 0 && state === 'on') { pause(); t.notice(tr`Далі свічок ще немає: це вже теперішній час`); }
+    } catch (e) { pause(); t.notice(tr`Не вдалося завантажити свічки: ` + e.message); }
     moving = false;
     if (state === 'on') paint();
     if (wait) { const more = wait; wait = 0; if (!timer) go(more); }

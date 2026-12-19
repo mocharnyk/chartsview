@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { C } from './theme.js';
 import { sessions, openInterest, funding } from './levels.js';
 
@@ -54,21 +55,21 @@ const multi = fn => (d, ind) => { const s = ind.calcParams.map(p => fn(close(d),
 
 // main: на самому графіку, інакше в окремій панелі. short: підпис на графіку. perp: є лише у ф'ючерсів. vol: потрібен обсяг.
 export const LIST = [
-  { name: 'T_MA', short: 'MA', title: 'MA, проста середня', group: 'На графіку', main: true, params: [50, 200] },
-  { name: 'T_EMA', short: 'EMA', title: 'EMA, експоненційна середня', main: true, params: [20, 50], on: true },
+  { name: 'T_MA', short: 'MA', title: tr`MA, проста середня`, group: tr`На графіку`, main: true, params: [50, 200] },
+  { name: 'T_EMA', short: 'EMA', title: tr`EMA, експоненційна середня`, main: true, params: [20, 50], on: true },
   { name: 'T_BOLL', short: 'BB', title: 'Bollinger Bands', main: true, params: [20, 2], fixed: true },
-  { name: 'T_VWAP', short: 'VWAP', title: 'VWAP, за добу', main: true, params: [], vol: true },
-  { name: 'T_DAY', short: 'Рівні дня', title: 'Рівні дня: вчора й відкриття', group: 'Рівні та обсяг за цінами', main: true, levels: 'day', params: [], on: true },
-  { name: 'T_WEEK', short: 'Рівні тижня', title: 'Рівні тижня', main: true, levels: 'week', params: [] },
-  { name: 'T_MONTH', short: 'Рівні місяця', title: 'Рівні місяця', main: true, levels: 'month', params: [] },
-  { name: 'T_SESS', short: 'Сесії', title: 'Сесії: Азія, Лондон, Нью-Йорк (до 1г)', main: true, params: [] },
-  { name: 'T_PROF', short: 'Профіль обсягу', title: 'Профіль обсягу видимої частини', main: true, params: [], vol: true },
-  { name: 'T_VOL', short: 'Обсяг', title: 'Обсяг унизу графіка ціни', main: true, params: [], on: true, vol: true },
-  { name: 'VOL', short: 'Обсяг', title: 'Обсяг окремою панеллю', group: 'Окремі панелі', params: [], vol: true },
+  { name: 'T_VWAP', short: 'VWAP', title: tr`VWAP, за добу`, main: true, params: [], vol: true },
+  { name: 'T_DAY', short: tr`Рівні дня`, title: tr`Рівні дня: вчора й відкриття`, group: tr`Рівні та обсяг за цінами`, main: true, levels: 'day', params: [], on: true },
+  { name: 'T_WEEK', short: tr`Рівні тижня`, title: tr`Рівні тижня`, main: true, levels: 'week', params: [] },
+  { name: 'T_MONTH', short: tr`Рівні місяця`, title: tr`Рівні місяця`, main: true, levels: 'month', params: [] },
+  { name: 'T_SESS', short: tr`Сесії`, title: tr`Сесії: Азія, Лондон, Нью-Йорк (до 1г)`, main: true, params: [] },
+  { name: 'T_PROF', short: tr`Профіль обсягу`, title: tr`Профіль обсягу видимої частини`, main: true, params: [], vol: true },
+  { name: 'T_VOL', short: tr`Обсяг`, title: tr`Обсяг унизу графіка ціни`, main: true, params: [], on: true, vol: true },
+  { name: 'VOL', short: tr`Обсяг`, title: tr`Обсяг окремою панеллю`, group: tr`Окремі панелі`, params: [], vol: true },
   { name: 'T_RSI', short: 'RSI', title: 'RSI', params: [14], on: true, fixed: true },
   { name: 'T_MACD', short: 'MACD', title: 'MACD', params: [12, 26, 9], fixed: true },
-  { name: 'T_OI', short: 'Відкр. інтерес', title: 'Відкритий інтерес, у монетах', params: [], perp: true },
-  { name: 'T_FUND', short: 'Фандинг, %', title: 'Фандинг', params: [], perp: true },
+  { name: 'T_OI', short: tr`Відкр. інтерес`, title: tr`Відкритий інтерес, у монетах`, params: [], perp: true },
+  { name: 'T_FUND', short: tr`Фандинг, %`, title: tr`Фандинг`, params: [], perp: true },
 ];
 
 // Викликається знову після зміни стилю, щоб лінії взяли нові кольори
@@ -80,9 +81,9 @@ export function register(kc) {
   kc.registerIndicator({ ...price, name: 'T_MA', shortName: 'MA', calcParams: [50, 200], styles: colors(...PAL), regenerateFigures: p => lines('MA', p), calc: multi(sma) });
   kc.registerIndicator({ ...price, name: 'T_EMA', shortName: 'EMA', calcParams: [20, 50], styles: colors(...PAL.slice(1), PAL[0]), regenerateFigures: p => lines('EMA', p), calc: multi(ema) });
   kc.registerIndicator({ ...price, name: 'T_BOLL', shortName: 'BB', calcParams: [20, 2], styles: colors(C.dim, C.orange, C.dim),
-    figures: [{ key: 'up', title: 'Верх: ', type: 'line' }, { key: 'mid', title: 'Середня: ', type: 'line' }, { key: 'dn', title: 'Низ: ', type: 'line' }],
+    figures: [{ key: 'up', title: tr`Верх: `, type: 'line' }, { key: 'mid', title: tr`Середня: `, type: 'line' }, { key: 'dn', title: tr`Низ: `, type: 'line' }],
     calc: (d, i) => boll(close(d), ...i.calcParams) });
-  kc.registerIndicator({ ...quiet, name: 'VOL', shortName: 'Обсяг', series: 'volume', precision: 0, shouldFormatBigNumber: true, minValue: 0,
+  kc.registerIndicator({ ...quiet, name: 'VOL', shortName: tr`Обсяг`, series: 'volume', precision: 0, shouldFormatBigNumber: true, minValue: 0,
     figures: [{ key: 'v', title: '', type: 'bar', baseValue: 0, styles: ({ data }) => ({ style: 'fill', color: (data.current?.up ? C.up : C.down) + '70' }) }],
     calc: d => d.map(b => ({ v: b.volume, up: b.close >= b.open })) });
   kc.registerIndicator({ ...price, name: 'T_VWAP', shortName: 'VWAP', styles: colors(C.teal), figures: [{ key: 'vwap', title: 'VWAP: ', type: 'line' }], calc: vwap });
@@ -94,8 +95,8 @@ export function register(kc) {
       ctx.restore(); return false;
     } });
   kc.registerIndicator({ ...quiet, name: 'T_MACD', shortName: 'MACD', precision: 4, calcParams: [12, 26, 9], styles: colors(C.blue, C.orange),
-    figures: [{ key: 'dif', title: 'MACD: ', type: 'line' }, { key: 'sig', title: 'Сигнал: ', type: 'line' },
-      { key: 'hist', title: 'Гіст.: ', type: 'bar', baseValue: 0, styles: ({ data }) => { const c = data.current?.hist ?? 0, p = data.prev?.hist ?? 0; return { style: 'fill', color: (c >= 0 ? C.up : C.down) + (Math.abs(c) >= Math.abs(p) ? 'cc' : '66') }; } }],
+    figures: [{ key: 'dif', title: 'MACD: ', type: 'line' }, { key: 'sig', title: tr`Сигнал: `, type: 'line' },
+      { key: 'hist', title: tr`Гіст.: `, type: 'bar', baseValue: 0, styles: ({ data }) => { const c = data.current?.hist ?? 0, p = data.prev?.hist ?? 0; return { style: 'fill', color: (c >= 0 ? C.up : C.down) + (Math.abs(c) >= Math.abs(p) ? 'cc' : '66') }; } }],
     calc: (d, i) => macd(close(d), ...i.calcParams) });
 
   // Ці індикатори беруть дані не зі свічок, а з власника графіка (view)
@@ -111,9 +112,9 @@ export function register(kc) {
     const key = v.key, rows = await v.history(kind);
     return key === v.key ? map(d, rows, v.step) : calc(v.chart.getDataList(), i); // поки чекали, графік переключили
   };
-  kc.registerIndicator({ ...quiet, name: 'T_OI', shortName: 'Відкр. інтерес', precision: 0, shouldFormatBigNumber: true, styles: colors(C.teal),
+  kc.registerIndicator({ ...quiet, name: 'T_OI', shortName: tr`Відкр. інтерес`, precision: 0, shouldFormatBigNumber: true, styles: colors(C.teal),
     figures: [{ key: 'oi', title: '', type: 'line' }], calc: feed('oi', (d, rows, step) => openInterest(d, rows, step).map(oi => ({ oi }))) });
-  kc.registerIndicator({ ...quiet, name: 'T_FUND', shortName: 'Фандинг, %', precision: 4, styles: colors(C.dim),
+  kc.registerIndicator({ ...quiet, name: 'T_FUND', shortName: tr`Фандинг, %`, precision: 4, styles: colors(C.dim),
     figures: [{ key: 'z', type: 'line' }, { key: 'f', title: '', type: 'bar', baseValue: 0, styles: ({ data }) => ({ style: 'fill', color: ((data.current?.f ?? 0) >= 0 ? C.up : C.down) + '99' }) }],
     calc: feed('funding', (d, rows, step) => funding(d, rows, step).map(x => ({ z: 0, f: x === undefined ? undefined : x * 100 }))) });
 }

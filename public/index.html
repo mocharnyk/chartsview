@@ -9,6 +9,11 @@
 <link rel="apple-touch-icon" href="/icon-m-180.png">
 <link rel="manifest" href="/app.webmanifest" crossorigin="use-credentials">
 <script>try { const [t, s] = localStorage.look.split(' '); Object.assign(document.documentElement.dataset, { theme: t, size: s }); } catch {}
+// Мова: на пристрої, де терміналом уже користувалися, лишається українська; на новому вирішує мова браузера
+try {
+  if (!localStorage.lang) localStorage.lang = localStorage.profile || /^(uk|ru|be)\b/i.test(navigator.language) ? 'uk' : 'en';
+  if (localStorage.lang === 'en') { const e = document.documentElement; e.lang = 'en'; e.classList.add('wait'); setTimeout(() => e.classList.remove('wait'), 4000); } // сторінку показуємо вже перекладеною
+} catch {}
 // Дані для запуску й свічки відкритих графіків просимо одразу, не чекаючи на код сторінки
 window.early = {};
 window.boot = fetch('/api/boot?u=' + encodeURIComponent(localStorage.profile || '')).then(r => (r.ok ? r.json() : null)).then(b => {
@@ -86,6 +91,7 @@ window.boot = fetch('/api/boot?u=' + encodeURIComponent(localStorage.profile || 
   <div class="desk"><h2>Графіки на екрані</h2><div id="layouts" class="seg"></div></div>
   <h2>Тип графіка</h2><div id="types" class="seg"></div>
   <div class="desk"><h2>Розмір панелей</h2><div id="sizes" class="seg"></div></div>
+  <h2>Мова</h2><div id="langs" class="seg"></div>
   <div class="desk"><h2>Панель малювання</h2><div id="rails" class="seg"></div></div>
   <div class="desk"><h2>Синхронізувати</h2><div id="syncs"></div></div>
   <div class="desk"><h2>Клавіші</h2><p><b>1–8</b> таймфрейми, <b>будь-яка літера</b> пошук, <b>Alt+1…4</b> розкладка, <b>Alt+L</b> сховати рівні, <b>Alt+G</b> перейти до дати, <b>↑ ↓</b> гортати вотчліст, <b>Ctrl+C / Ctrl+V</b> копіювати малюнок, <b>Ctrl + перетягнути</b> копія малюнка, <b>Alt+Enter</b> на весь екран, <b>Esc</b> скинути інструмент</p></div>

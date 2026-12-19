@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 // Знімок графіків: полотно кожного вікна, підписи зі сторінки поверх нього і водяний знак
 import { C } from './theme.js';
 
@@ -49,5 +50,5 @@ export async function shoot(grid, views) {
     if (!mark || at.y > mark.y + 2 || (Math.abs(at.y - mark.y) <= 2 && at.x < mark.x)) mark = at; // одна емблема, у нижньому лівому вікні
   }
   if (mark) watermark(g, mark.x, mark.y, mark.small);
-  return new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error('порожній знімок'))), 'image/png'));
+  return new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(new Error(tr`порожній знімок`))), 'image/png'));
 }

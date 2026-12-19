@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 import { LIST, views } from './indicators.js';
 import { Drawings } from './drawings.js';
 import { autoLevels } from './levels.js';
@@ -67,7 +68,7 @@ export class ChartView {
     this.legend = new Legend(this);
     // Кнопка «до останньої свічки»: видно, коли графік відгорнули в історію
     const back = this.back = document.createElement('button');
-    back.className = 'toLast'; back.hidden = true; back.innerHTML = ICON.toEnd; back.ariaLabel = back.dataset.tip = 'До останньої свічки';
+    back.className = 'toLast'; back.hidden = true; back.innerHTML = ICON.toEnd; back.ariaLabel = back.dataset.tip = tr`До останньої свічки`;
     back.onclick = () => chart.scrollToRealTime(250); cell.append(back);
     chart.subscribeAction('onVisibleRangeChange', () => this.#edge());
     chart.subscribeAction('onCrosshairChange', c => { this.setCross(c); host.onCross(this, c); });
@@ -114,7 +115,7 @@ export class ChartView {
     const { chart, asset: a } = this;
     chart.removeOverlay({ groupId: 'alerts' });
     if (!a || this.replay || !chart.getDataList().length) return;
-    for (const x of this.alerts || []) if (x.asset === a.id) chart.createOverlay({ id: 'al' + x.id, groupId: 'alerts', name: 't_alert', points: [{ value: x.price }], extendData: { text: x.note || 'сповіщення', label: p => num(p, a.precision) },
+    for (const x of this.alerts || []) if (x.asset === a.id) chart.createOverlay({ id: 'al' + x.id, groupId: 'alerts', name: 't_alert', points: [{ value: x.price }], extendData: { text: x.note || tr`сповіщення`, label: p => num(p, a.precision) },
       onRightClick: e => { e.preventDefault?.(); }, onDoubleClick: () => this.host.openAlerts(),
       onPressedMoveEnd: ({ overlay }) => { const p = +overlay.points[0].value.toFixed(a.precision); if (p !== x.price) this.host.moveAlert(x.id, p); } });
   }
@@ -151,7 +152,7 @@ export class ChartView {
     const s = Math.floor((bar.timestamp + this.step - Date.now()) / 1000);
     if (s < 0) return '';
     const two = n => String(n).padStart(2, '0'), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-    return d ? `${d}д ${h}г` : h ? `${h}:${two(m)}:${two(s % 60)}` : `${two(m)}:${two(s % 60)}`;
+    return d ? tr`${d}д ${h}г` : h ? `${h}:${two(m)}:${two(s % 60)}` : `${two(m)}:${two(s % 60)}`;
   }
 
   // ---- шкала ціни ----
@@ -253,8 +254,8 @@ export class ChartView {
       this.price = r.bars.at(-1)?.[4] ?? null; this.host.onPrice(this); this.legend.paint(); this.#reach(); this.host.onLoad(this);
     } catch (e) {
       if (mine !== this.req) return;
-      if (type === 'forward') { this.host.notice('Не вдалося завантажити давнішу історію: ' + e.message); return callback([], { forward: true, backward: false }); }
-      this.cell.dataset.error = 'Графік не завантажився: ' + e.message + '. Пробую ще раз…';
+      if (type === 'forward') { this.host.notice(tr`Не вдалося завантажити давнішу історію: ` + e.message); return callback([], { forward: true, backward: false }); }
+      this.cell.dataset.error = tr`Графік не завантажився: ` + e.message + tr`. Пробую ще раз…`;
       setTimeout(() => { if (mine === this.req) chart.resetData(); }, 5000);
     }
   }

@@ -1,37 +1,38 @@
+import { tr, plural } from './i18n.js';
 import { views, profileRects } from './indicators.js';
 import { position } from './levels.js';
 import { C, ink } from './theme.js';
 import { ICON } from './icons.js';
 
 export const TOOLS = [
-  { name: 'segment', title: 'Лінія тренду', key: 'alt+t', icon: ICON.segment },
-  { name: 'rayLine', title: 'Промінь', key: 'alt+y', icon: ICON.rayLine },
-  { name: 'straightLine', title: 'Пряма в обидва боки', icon: ICON.straightLine },
-  { name: 't_arrow', title: 'Стрілка', key: 'alt+a', icon: ICON.t_arrow },
-  { name: 'horizontalStraightLine', title: 'Горизонтальний рівень', key: 'alt+h', icon: ICON.horizontalStraightLine },
-  { name: 'horizontalRayLine', title: 'Горизонтальний промінь', key: 'alt+j', icon: ICON.horizontalRayLine },
-  { name: 'verticalStraightLine', title: 'Вертикальна лінія', key: 'alt+v', icon: ICON.verticalStraightLine },
-  { name: 't_cross', title: 'Перехрестя', icon: ICON.t_cross },
-  { name: 't_channel', title: 'Паралельний канал', key: 'alt+c', icon: ICON.t_channel },
-  { name: 't_fork', title: 'Вила Ендрюса', icon: ICON.t_fork },
-  { name: 't_rect', title: 'Прямокутник', key: 'alt+r', icon: ICON.t_rect },
-  { name: 't_oval', title: 'Еліпс', icon: ICON.t_oval },
-  { name: 't_tri', title: 'Трикутник', icon: ICON.t_tri },
-  { name: 't_brush', title: 'Пензель', key: 'alt+k', icon: ICON.t_brush },
-  { name: 't_fib', title: 'Фібоначчі, корекція', key: 'alt+f', icon: ICON.t_fib },
-  { name: 't_fibext', title: 'Фібоначчі, розширення за трендом', icon: ICON.t_fibext },
-  { name: 't_long', title: 'Позиція лонг', key: 'alt+b', icon: ICON.t_long },
-  { name: 't_short', title: 'Позиція шорт', key: 'alt+s', icon: ICON.t_short },
-  { name: 't_prof', title: 'Профіль обсягу відрізка', key: 'alt+p', icon: ICON.t_prof },
-  { name: 't_avwap', title: 'VWAP від точки', key: 'alt+w', icon: ICON.t_avwap },
-  { name: 't_text', title: 'Текст', key: 'alt+n', icon: ICON.t_text },
-  { name: 't_tag', title: 'Мітка ціни', icon: ICON.t_tag },
-  { name: 't_up', title: 'Мітка вгору', icon: ICON.t_up },
-  { name: 't_down', title: 'Мітка вниз', icon: ICON.t_down },
-  { name: 't_wave', title: 'Хвилі Елліотта, 1–5', icon: ICON.t_wave },
-  { name: 't_abc', title: 'Корекція ABC', icon: ICON.t_abc },
-  { name: 't_ruler', title: 'Лінійка', key: 'alt+m', icon: ICON.t_ruler },
-  { name: 't_range', title: 'Вимір, що лишається', icon: ICON.t_range },
+  { name: 'segment', title: tr`Лінія тренду`, key: 'alt+t', icon: ICON.segment },
+  { name: 'rayLine', title: tr`Промінь`, key: 'alt+y', icon: ICON.rayLine },
+  { name: 'straightLine', title: tr`Пряма в обидва боки`, icon: ICON.straightLine },
+  { name: 't_arrow', title: tr`Стрілка`, key: 'alt+a', icon: ICON.t_arrow },
+  { name: 'horizontalStraightLine', title: tr`Горизонтальний рівень`, key: 'alt+h', icon: ICON.horizontalStraightLine },
+  { name: 'horizontalRayLine', title: tr`Горизонтальний промінь`, key: 'alt+j', icon: ICON.horizontalRayLine },
+  { name: 'verticalStraightLine', title: tr`Вертикальна лінія`, key: 'alt+v', icon: ICON.verticalStraightLine },
+  { name: 't_cross', title: tr`Перехрестя`, icon: ICON.t_cross },
+  { name: 't_channel', title: tr`Паралельний канал`, key: 'alt+c', icon: ICON.t_channel },
+  { name: 't_fork', title: tr`Вила Ендрюса`, icon: ICON.t_fork },
+  { name: 't_rect', title: tr`Прямокутник`, key: 'alt+r', icon: ICON.t_rect },
+  { name: 't_oval', title: tr`Еліпс`, icon: ICON.t_oval },
+  { name: 't_tri', title: tr`Трикутник`, icon: ICON.t_tri },
+  { name: 't_brush', title: tr`Пензель`, key: 'alt+k', icon: ICON.t_brush },
+  { name: 't_fib', title: tr`Фібоначчі, корекція`, key: 'alt+f', icon: ICON.t_fib },
+  { name: 't_fibext', title: tr`Фібоначчі, розширення за трендом`, icon: ICON.t_fibext },
+  { name: 't_long', title: tr`Позиція лонг`, key: 'alt+b', icon: ICON.t_long },
+  { name: 't_short', title: tr`Позиція шорт`, key: 'alt+s', icon: ICON.t_short },
+  { name: 't_prof', title: tr`Профіль обсягу відрізка`, key: 'alt+p', icon: ICON.t_prof },
+  { name: 't_avwap', title: tr`VWAP від точки`, key: 'alt+w', icon: ICON.t_avwap },
+  { name: 't_text', title: tr`Текст`, key: 'alt+n', icon: ICON.t_text },
+  { name: 't_tag', title: tr`Мітка ціни`, icon: ICON.t_tag },
+  { name: 't_up', title: tr`Мітка вгору`, icon: ICON.t_up },
+  { name: 't_down', title: tr`Мітка вниз`, icon: ICON.t_down },
+  { name: 't_wave', title: tr`Хвилі Елліотта, 1–5`, icon: ICON.t_wave },
+  { name: 't_abc', title: tr`Корекція ABC`, icon: ICON.t_abc },
+  { name: 't_ruler', title: tr`Лінійка`, key: 'alt+m', icon: ICON.t_ruler },
+  { name: 't_range', title: tr`Вимір, що лишається`, icon: ICON.t_range },
 ];
 export const COLORS = ['#5b8def', '#26a67a', '#e5534b', '#e9b949', '#c678dd', '#d9dee6'];
 // Заливка фігур за замовчуванням, у відсотках
@@ -149,7 +150,7 @@ export function register(kc) {
   // Текст: за бажання на тлі з рамкою, щоб читався поверх свічок
   kc.registerOverlay({ ...base, name: 't_text', totalStep: 2, createPointFigures: ({ overlay: o, coordinates: [a] }) => {
     const e = o.extendData, color = ink(e.color), plate = e.bg ? { style: 'stroke_fill', backgroundColor: C.panel, borderColor: color, borderSize: 1, borderRadius: 5, paddingLeft: 7, paddingRight: 7, paddingTop: 4, paddingBottom: 4 } : {};
-    return [{ type: 'text', attrs: { x: a.x, y: a.y, text: e.text || 'Текст', align: 'left', baseline: 'bottom' }, styles: { ...TEXT, ...plate, size: C.size + 1 + e.size, color } }];
+    return [{ type: 'text', attrs: { x: a.x, y: a.y, text: e.text || tr`Текст`, align: 'left', baseline: 'bottom' }, styles: { ...TEXT, ...plate, size: C.size + 1 + e.size, color } }];
   } });
 
   // Перехрестя: рівень і вертикаль через одну точку
@@ -211,9 +212,9 @@ export function register(kc) {
     const step = list.length > 1 ? list[1].timestamp - list[0].timestamp : 1, end = list.at(-1)?.timestamp ?? 0;
     const pos = t => (t > end ? list.length - 1 + Math.round((t - end) / step) : idx(t)), [i, j] = [pos(p1.timestamp), pos(p2.timestamp)].sort((x, y) => x - y);
     const ms = Math.abs(p2.timestamp - p1.timestamp), d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.round(ms % 36e5 / 6e4);
-    const time = [d && d + ' д', h && h + ' год', !d && m && m + ' хв'].filter(Boolean).join(' ') || '0 хв', vol = list.slice(i, j + 1).reduce((s, x) => s + x.volume, 0);
+    const time = [d && d + tr` д`, h && h + tr` год`, !d && m && m + tr` хв`].filter(Boolean).join(' ') || tr`0 хв`, vol = list.slice(i, j + 1).reduce((s, x) => s + x.volume, 0);
     return [{ type: 't_measure', ignoreEvent: true, attrs: { a, b, up: diff >= 0, W: bounding.width, H: bounding.height, lines: [
-      `${sign}${Math.abs(diff / p1.value * 100).toFixed(2)}%`, `${sign}${group(Math.abs(diff).toFixed(digits))}  за ${time}`, candlesWord(j - i) + (vol ? `, обсяг ${big(vol)}` : '')] } }];
+      `${sign}${Math.abs(diff / p1.value * 100).toFixed(2)}%`, tr`${sign}${group(Math.abs(diff).toFixed(digits))}  за ${time}`, candlesWord(j - i) + (vol ? tr`, обсяг ${big(vol)}` : '')] } }];
   };
   kc.registerOverlay({ ...base, name: 't_ruler', totalStep: 3, needDefaultPointFigure: false, needDefaultXAxisFigure: false, createPointFigures: p => (p.coordinates[1] ? measure(p) : []) });
   // Невидимий прямокутник потрібен, щоб вимір можна було вибрати й посунути
@@ -300,14 +301,14 @@ export function register(kc) {
     const rr = 'R/R ' + r.rr.toFixed(2);
     if (!full) return [...out, { ...tag(e.y, rr, '#3a3e46', !long) }];
     return [...out,
-      tag(t.y, `Ціль ${pt.toFixed(d)} (${off(pt)})  +${money(r.profit)}`, '#1d8462', !long),
-      tag(s.y, `Стоп ${ps.toFixed(d)} (${off(ps)})  −${money(r.risk)}`, '#c2443d', long),
-      tag(e.y, `${rr}  ${o.extendData.base ? `${amount(r.qty)} ${o.extendData.base}` : money(r.value)}  маржа ${money(r.margin)}${r.over ? ' (понад депозит)' : ''}`, r.over ? '#a35a12' : '#3a3e46', !long)];
+      tag(t.y, tr`Ціль ${pt.toFixed(d)} (${off(pt)})  +${money(r.profit)}`, '#1d8462', !long),
+      tag(s.y, tr`Стоп ${ps.toFixed(d)} (${off(ps)})  −${money(r.risk)}`, '#c2443d', long),
+      tag(e.y, tr`${rr}  ${o.extendData.base ? `${amount(r.qty)} ${o.extendData.base}` : money(r.value)}  маржа ${money(r.margin)}${r.over ? tr` (понад депозит)` : ''}`, r.over ? '#a35a12' : '#3a3e46', !long)];
   } });
 }
-export const big = n => (n >= 1e9 ? (n / 1e9).toFixed(2) + ' млрд' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' млн' : n >= 1e4 ? (n / 1e3).toFixed(1) + ' тис' : String(+n.toPrecision(4)));
+export const big = n => (n >= 1e9 ? (n / 1e9).toFixed(2) + tr` млрд` : n >= 1e6 ? (n / 1e6).toFixed(1) + tr` млн` : n >= 1e4 ? (n / 1e3).toFixed(1) + tr` тис` : String(+n.toPrecision(4)));
 const group = s => s.replace(/\B(?=(\d{3})+(?!\d))(?<!\.\d*)/g, ' ');
-export const candlesWord = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'свічка' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 11 || n % 100 > 14) ? 'свічки' : 'свічок');
+export const candlesWord = n => n + ' ' + plural(n, tr`свічка`, tr`свічки`, tr`свічок`);
 export const money = n => (n >= 1000 ? Math.round(n).toLocaleString('en-US').replace(/,/g, ' ') : n.toFixed(2)) + ' $';
 export const amount = n => (n >= 1000 ? Math.round(n).toLocaleString('en-US').replace(/,/g, ' ') : String(+n.toPrecision(4)));
 // Ціль і стоп рухаються разом по часу і не перескакують через вхід

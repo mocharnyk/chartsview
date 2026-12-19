@@ -150,7 +150,7 @@ startAlerts({ listen, contact: 'https://' + (SITE.host || 'localhost'), tell: (u
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const FILES = new Map([
   ['/', 'public/index.html'],
-  ...['app.js', 'view.js', 'style.css', 'indicators.js', 'drawings.js', 'legend.js', 'levels.js', 'theme.js', 'ranges.js', 'scale.js', 'icons.js', 'shot.js', 'phone.js', 'alerts.js', 'replay.js', 'order.js', 'strip.js', 'objects.js', 'settings.js', 'sw.js', 'icon.svg', 'icon-m-180.png', 'icon-m-192.png', 'icon-m-512.png', 'icon-m-mask.png', 'app.webmanifest'].map(f => ['/' + f, 'public/' + f]),
+  ...['app.js', 'view.js', 'style.css', 'indicators.js', 'drawings.js', 'legend.js', 'levels.js', 'theme.js', 'ranges.js', 'scale.js', 'icons.js', 'shot.js', 'phone.js', 'alerts.js', 'replay.js', 'order.js', 'strip.js', 'objects.js', 'settings.js', 'i18n.js', 'en.js', 'sw.js', 'icon.svg', 'icon-m-180.png', 'icon-m-192.png', 'icon-m-512.png', 'icon-m-mask.png', 'app.webmanifest'].map(f => ['/' + f, 'public/' + f]),
   ['/klinecharts.js', 'node_modules/klinecharts/dist/umd/klinecharts.min.js'],
 ]);
 // Браузер починає качати всі модулі разом зі сторінкою, а не дізнається про них по черзі

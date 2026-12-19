@@ -1,5 +1,6 @@
+import { tr } from './i18n.js';
 // Кольори стилів живуть у style.css. Графік малюється на полотні й CSS не бачить, тож бере їх звідси.
-export const THEMES = { graphite: 'Графіт', slate: 'Світлий графіт', ocean: 'Океан', day: 'День' };
+export const THEMES = { graphite: tr`Графіт`, slate: tr`Світлий графіт`, ocean: tr`Океан`, day: tr`День` };
 export const C = { size: 12, family: 'system-ui, "Segoe UI", sans-serif' };
 const KEYS = ['bg', 'panel', 'grid', 'line', 'ink', 'dim', 'tag', 'tagInk', 'up', 'down', 'gold', 'blue', 'violet', 'teal', 'orange'];
 
