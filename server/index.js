@@ -144,7 +144,17 @@ async function quotes() {
   } finally { quoting = false; }
 }
 setInterval(quotes, 5000);
-startAlerts({ listen, contact: 'https://' + (SITE.host || 'localhost'), tell: (u, ev, data) => { for (const c of clients.values()) if (c.user === u) send(c.res, ev, data); } });
+// Latest prices by asset id: one request per exchange and market
+async function prices(ids) {
+  const groups = {}, out = new Map();
+  for (const id of ids) { const [s, m, ...rest] = id.split(':'); if (Object.hasOwn(sources, s) && rest.length) ((groups[s] ??= {})[m] ??= []).push(rest.join(':')); }
+  await Promise.allSettled(Object.entries(groups).flatMap(([s, ms]) => Object.entries(ms).map(async ([m, raws]) => {
+    const t = await sources[s].tickers(m, raws);
+    for (const r of raws) if (t.has(r)) out.set(`${s}:${m}:${r}`, t.get(r).price);
+  })));
+  return out;
+}
+startAlerts({ listen, prices, contact: 'https://' + (SITE.host || 'localhost'), tell: (u, ev, data) => { for (const c of clients.values()) if (c.user === u) send(c.res, ev, data); } });
 
 // ---- http ----
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };

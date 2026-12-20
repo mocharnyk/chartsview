@@ -19,7 +19,7 @@ export function registerAlert(kc) {
 // t: { api, h, notice, num, name, assets, know, open(id), active, list, mark, busy() }
 export function alertsUi(t) {
   const { h, num, name } = t;
-  let data = { list: [], log: [], devices: [], key: '' }, mine = null; // mine: адреса підписки цього пристрою
+  let data = { list: [], log: [], devices: [], key: '', rounds: { list: '', big: false } }, mine = null; // mine: адреса підписки цього пристрою
   const can = isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !window.chrome?.webview;
   const enabled = () => can && Notification.permission === 'granted' && !!mine && data.devices.includes(mine);
   const change = body => t.api('alerts', body).then(set);
@@ -75,7 +75,7 @@ export function alertsUi(t) {
     if (!a) return null;
     const when = fired && new Date(x.fired).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const b = h('button', { className: 'pick', onclick: () => { $('alertDlg').close(); t.open(a.id); } }, t.mark(a),
-      h('span', {}, h('b', { textContent: name(a) }), h('small', { textContent: [when, x.note].filter(Boolean).join(' · ') || a.sourceName })),
+      h('span', {}, h('b', { textContent: name(a) }), h('small', { textContent: [when, x.round ? tr`Круглий рівень` : x.note].filter(Boolean).join(' · ') || a.sourceName })),
       h('span', { className: x.dir === 'up' ? 'up' : 'down', textContent: (x.dir === 'up' ? '↑ ' : '↓ ') + num(x.price, a.precision) }));
     if (fired) return h('div', { className: 'line' }, b);
     const del = h('button', { className: 'mini', ariaLabel: tr`Прибрати сповіщення`, onclick: () => tryTo(() => change({ op: 'remove', id: x.id })) }); del.innerHTML = ICON.trash;
@@ -86,6 +86,14 @@ export function alertsUi(t) {
     if (!can) return h('p', { textContent: /iPhone|iPad/.test(navigator.userAgent) ? tr`Щоб сповіщення приходили на iPhone, відкрийте ChartsView з іконки на головному екрані.` : tr`Цей браузер не вміє отримувати сповіщення закритим. Поки термінал відкритий, їх видно й чути тут.` });
     return enabled() ? h('div', { className: 'dev' }, h('span', { textContent: tr`На цей пристрій сповіщення приходять` }), action(tr`Перевірити`, () => change({ op: 'test' })), action(tr`Вимкнути`, disable))
       : h('div', { className: 'dev' }, h('span', { textContent: tr`На цей пристрій сповіщення ще не приходять` }), action(tr`Увімкнути`, enable, 'primary'));
+  }
+  // Round levels: the server alerts by itself for every coin of the chosen watchlist
+  function rounds() {
+    const r = data.rounds || { list: '', big: false }, save = () => tryTo(() => change({ op: 'rounds', list: list.value, big: size.value === 'big' }));
+    const list = h('select', { onchange: save }, h('option', { value: '', textContent: tr`Вимкнено` }), ...t.lists().map(l => h('option', { value: l.id, textContent: l.name, selected: l.id === r.list })));
+    const size = h('select', { onchange: save, disabled: !r.list }, h('option', { value: '', textContent: tr`Усі, крок ≈2%` }), h('option', { value: 'big', textContent: tr`Великі, крок ≈5%`, selected: r.big }));
+    return [h('h3', { textContent: tr`Круглі рівні` }), h('p', { textContent: tr`Сервер сам сповістить, коли монета зі списку пройде круглу ціну, наприклад BTC 47000 чи ETH 1600.` }),
+      h('div', { className: 'rounds' }, h('label', {}, tr`Список`, list), h('label', {}, tr`Рівні`, size))];
   }
   let price, note, forId = '';
   function paint() {
@@ -103,6 +111,7 @@ export function alertsUi(t) {
         action(tr`Поставити`, async () => { await add(a, price.value.replace(/\s/g, '').replace(',', '.'), note.value); note.value = ''; }, 'primary put'))] : []),
       ...(data.list.length ? [h('h3', { textContent: tr`Чекають` }), ...[...here, ...rest].map(x => row(x)).filter(Boolean)]
         : [h('p', { textContent: tr`Сповіщень ще немає. Найшвидше так: наведіть курсор на потрібну ціну (на телефоні затримайте палець) і натисніть дзвіночок праворуч.` })]),
+      ...rounds(),
       ...(data.log.length ? [h('h3', {}, tr`Спрацювали`, h('button', { className: 'link', textContent: tr`Очистити`, onclick: () => tryTo(() => change({ op: 'clear' })) })), ...data.log.map(x => row(x, true)).filter(Boolean)] : []));
   }
   function open() { forId = ''; paint(); $('alertDlg').showModal(); document.activeElement?.blur(); }

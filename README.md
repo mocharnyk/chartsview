@@ -27,6 +27,7 @@ Without any settings the terminal answers only to this computer.
 - **Drawing settings**: double-click a drawing, pick “Settings…” in its right-click menu or press the gear in the strip. Colour, width, dash, label, extension, fill and exact point prices. Fibonacci also has levels (including custom values), one colour for all levels, prices next to levels and “Flip”. Changes are visible at once; “Done” saves them as a single undo step.
 - **Indicators**: MA, EMA, Bollinger Bands, VWAP, volume, RSI, MACD, funding and open interest, plus daily, weekly and monthly levels, sessions and a volume profile of the visible range. An indicator can be hidden, configured or removed right on the chart.
 - **Price alerts**: the server watches one-minute candles, so the terminal can be closed. Alerts are delivered with Web Push.
+- **Round-level alerts**: choose a watchlist in the alerts window and the server alerts you by itself whenever one of its coins passes a round price, such as BTC 47 000 or ETH 1 600. The step is a round number of about 2% of the price, or about 5% for big levels only. A level fires once; the next alert needs a full step, so a price hovering around a level stays silent. A sharp move of many coins arrives as one message.
 - **Replay**: step through history candle by candle.
 - **Snapshots**: copy, share or download an image of the charts with a watermark.
 - **Themes**: Graphite, Light graphite, Ocean and Day.

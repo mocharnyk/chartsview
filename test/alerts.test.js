@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 process.env.DATA_DIR = mkdtempSync(join(tmpdir(), 'alerts-'));
-const { crossed } = await import('../server/alerts.js');
+const { crossed, roundStep, roundHit } = await import('../server/alerts.js');
 const { cleanSub, encrypt, newKeys, token } = await import('../server/push.js');
 const M = 6e4, up = { dir: 'up', price: 100, at: 10 * M + 5 };
 
@@ -45,4 +45,20 @@ test('підписка: лише служби браузерів', () => {
   assert.ok(cleanSub({ endpoint: 'https://wns2-par02p.notify.windows.com/w/?token=1', keys }));
   for (const endpoint of ['http://web.push.apple.com/a', 'https://127.0.0.1/a', 'https://evil.example/fcm.googleapis.com', 'https://fcm.googleapis.com.evil.example/', 'щось']) assert.equal(cleanSub({ endpoint, keys }), null);
   assert.equal(cleanSub({ endpoint: 'https://fcm.googleapis.com/x', keys: {} }), null);
+});
+
+test('round levels: the step is a round number of at least 2% of the price, 5% for big levels', () => {
+  assert.deepEqual([47000, 1557, 60, 0.79, 3662, 0.0000123].map(p => roundStep(p)), [1000, 50, 2, 0.02, 100, 0.0000005]);
+  assert.deepEqual([47000, 1557, 60].map(p => roundStep(p, true)), [5000, 100, 5]);
+});
+test('round levels: a level fires once, the next alert needs a full step', () => {
+  assert.equal(roundHit(46950, 47010), 47000); // the first level above the price where watching began
+  assert.equal(roundHit(47000, 47400), null); // hovering around the level stays silent
+  assert.equal(roundHit(47000, 46600), null);
+  assert.equal(roundHit(47000, 45990), 46000);
+  assert.equal(roundHit(47000, 49200), 49000); // several levels in one move: the farthest one
+  assert.equal(roundHit(1557, 1601), 1600);
+  assert.equal(roundHit(1600, 1549.9), 1550);
+  assert.equal(roundHit(0.79, 0.8004), 0.8);
+  assert.equal(roundHit(47000, 47000), null);
 });

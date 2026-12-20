@@ -154,7 +154,7 @@ function activate(i, force) {
 function refresh() { head(); tfs(); ranges(); showPrice(); markWatch(); derivs(); paintUndo(); paintFavs(); objs.paint(); }
 phone.addEventListener('change', applyLayout);
 const openId = async id => { await know([id]); const a = assets.get(id); if (!a) return; if (phone.matches) showWatch(false); await open(a); };
-const bells = alertsUi({ api, h, notice, num, name, assets, know, open: openId, active, list, mark, busy: () => !!tool || replay.picking });
+const bells = alertsUi({ api, h, notice, num, name, assets, know, lists: () => lists, open: openId, active, list, mark, busy: () => !!tool || replay.picking });
 const replay = replayUi({ h, notice, active, stopTool: () => { closeFly(); stopTool(); }, changed: () => { bells.hide(); refresh(); } });
 
 // Перехрестя: той самий час на всіх графіках, ціна лише там, де той самий актив

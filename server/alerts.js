@@ -19,10 +19,12 @@ export function crossed(al, [t, , high, low, close], rough = false) {
   return al.dir === 'up' ? (wick ? high : close) >= al.price : (wick ? low : close) <= al.price;
 }
 
-let host = { listen: () => () => {}, tell: () => {}, contact: '' };
+let host = { listen: () => () => {}, tell: () => {}, prices: async () => new Map(), contact: '' };
 const watching = new Map(); // актив -> відписка від живих свічок
 const keys = () => { let k = getState('', 'vapid'); if (!k) setState('', 'vapid', k = newKeys()); return k; };
-const view = u => ({ list: get(u, 'alerts'), log: get(u, 'alertLog'), devices: get(u, 'push').map(d => d.endpoint), key: keys().pub });
+const view = u => ({ list: get(u, 'alerts'), log: get(u, 'alertLog'), devices: get(u, 'push').map(d => d.endpoint), key: keys().pub, rounds: roundsOf(u) });
+// Round levels are on while the chosen watchlist still exists
+function roundsOf(u) { const r = getState(u, 'rounds'); return r && (getState(u, 'lists') || []).some(l => l.id === r.list) ? { list: r.list, big: !!r.big } : { list: '', big: false }; }
 
 async function send(u, message) {
   const all = get(u, 'push'), done = await Promise.all(all.map(d => push(d, message, keys(), host.contact)));
@@ -66,8 +68,62 @@ function sync() {
     catchUp(id, seen);
   }
 }
+// ---- Round levels: the server itself alerts when a coin from the chosen watchlist passes a round price ----
+// Step: the smallest of 1, 2, 5 × 10^n that is at least 2% of the price (5% for big levels only)
+export function roundStep(price, big) {
+  const min = price * (big ? .05 : .02), p = 10 ** Math.floor(Math.log10(min));
+  return [1, 2, 5, 10].map(k => k * p).find(s => s >= min * (1 - 1e-9));
+}
+// The level the price has reached coming from ref, or null. ref itself (the last level) does not count,
+// so the price can hover around it without more alerts: the next one needs a full step.
+export function roundHit(ref, price, big) {
+  const step = roundStep(ref, big), up = price > ref, level = +((up ? Math.floor(price / step + 1e-9) : Math.ceil(price / step - 1e-9)) * step).toPrecision(12);
+  return (up ? level > ref * (1 + 1e-9) : level < ref * (1 - 1e-9)) ? level : null;
+}
+const refs = new Map(); // profile -> Map(coin -> last level passed, or the price when watching began)
+const refsOf = u => { if (!refs.has(u)) refs.set(u, new Map(Object.entries(getState(u, 'roundsAt') || {}))); return refs.get(u); };
+const coin = a => (a.mult > 1 ? a.mult : '') + a.base; // spot and futures of one coin share a level
+const plain = n => n.toLocaleString('en-US', { maximumFractionDigits: 12 }).replace(/,/g, ' ');
+let polling = false;
+async function pollRounds() {
+  if (polling) return;
+  polling = true;
+  try {
+    const jobs = profiles().map(p => ({ u: p.id, cfg: roundsOf(p.id) })).filter(j => j.cfg.list).map(j => ({ ...j, ids: getState(j.u, 'lists').find(l => l.id === j.cfg.list).items }));
+    const all = [...new Set(jobs.flatMap(j => j.ids))];
+    if (!all.length) return;
+    const price = await host.prices(all);
+    for (const { u, cfg, ids } of jobs) {
+      const at = refsOf(u), listed = new Set(), hits = [];
+      for (const id of ids) {
+        const a = await asset(id).catch(() => null);
+        if (!a || a.legs) continue;
+        const k = coin(a), p = price.get(id), ref = at.get(k);
+        listed.add(k);
+        if (!(p > 0)) continue;
+        if (!(ref > 0)) { at.set(k, p); continue; }
+        const level = roundHit(ref, p, cfg.big);
+        if (level == null) continue;
+        at.set(k, level);
+        hits.push({ a, p, level, dir: level > ref ? 'up' : 'down', text: `${k} ${level > ref ? '↑' : '↓'} ${plain(level)}` });
+      }
+      if (!hits.length) continue;
+      for (const k of [...at.keys()]) if (!listed.has(k)) at.delete(k);
+      setState(u, 'roundsAt', Object.fromEntries(at));
+      const fired = Date.now();
+      setState(u, 'alertLog', [...hits.map(x => ({ id: randomUUID().slice(0, 8), asset: x.a.id, price: x.level, dir: x.dir, at: fired, fired, round: true, note: '' })), ...get(u, 'alertLog')].slice(0, LIMIT.log));
+      // The texts carry no words, so they read the same in any interface language. A sharp move of many coins comes as one message.
+      const messages = hits.length > 3 ? [{ title: hits.slice(0, 3).map(x => x.text).join(' · '), body: hits.slice(3, 9).map(x => x.text).join(' · ') + (hits.length > 9 ? ` · +${hits.length - 9}` : ''), asset: hits[0].a.id, id: 'rounds' }]
+        : hits.map(x => ({ title: x.text, body: `${x.a.sourceName} · ${num(x.p, x.a.precision)}`, asset: x.a.id, id: 'round-' + coin(x.a) }));
+      for (const m of messages) { host.tell(u, 'alert', m); send(u, m); }
+      host.tell(u, 'alerts', view(u));
+    }
+  } catch (e) { console.warn('rounds', e.message); } finally { polling = false; }
+}
+
 export function startAlerts(h) {
-  host = h; sync();
+  host = h; sync(); pollRounds();
+  setInterval(pollRounds, MIN / 2).unref();
   setInterval(() => { sync(); seen = Date.now() - MIN; setState('', 'alertsSeen', seen); }, MIN).unref();
 }
 
@@ -101,6 +157,11 @@ export const alerts = {
       if (!s) throw bad('Цей браузер не підтримується');
       for (const p of profiles()) { const all = get(p.id, 'push'), rest = all.filter(d => d.endpoint !== s.endpoint); if (rest.length < all.length) setState(p.id, 'push', rest); } // пристрій належить одному профілю
       setState(u, 'push', [...get(u, 'push'), s].slice(-LIMIT.devices));
+    } else if (op === 'rounds') {
+      const list = (getState(u, 'lists') || []).some(l => l.id === body.list) ? body.list : '';
+      if (list !== roundsOf(u).list) { refs.delete(u); setState(u, 'roundsAt', {}); } // another list: start from the current prices
+      setState(u, 'rounds', { list, big: !!body.big });
+      pollRounds();
     } else if (op === 'forget') setState(u, 'push', get(u, 'push').filter(d => d.endpoint !== body.endpoint));
     else if (op === 'test') { if (!await send(u, { title: 'ChartsView', body: 'Сповіщення працюють', id: 'test' })) throw bad('Не вдалося надіслати. Увімкніть сповіщення на пристрої ще раз'); }
     else throw bad('Невірна дія');

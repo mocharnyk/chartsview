@@ -25,6 +25,13 @@ export default {
   "Сповіщення заборонено в налаштуваннях браузера чи системи. Дозвольте їх там і спробуйте ще раз": "Notifications are blocked in the browser or system settings. Allow them there and try again",
   "Сповіщу, коли {0} дійде до {1}": "You will be alerted when {0} reaches {1}",
   "сповіщення": "alert",
+  "Круглі рівні": "Round levels",
+  "Круглий рівень": "Round level",
+  "Сервер сам сповістить, коли монета зі списку пройде круглу ціну, наприклад BTC 47000 чи ETH 1600.": "The server alerts you by itself when a coin from the list passes a round price, for example BTC 47000 or ETH 1600.",
+  "Вимкнено": "Off",
+  "Усі, крок ≈2%": "All, step ≈2%",
+  "Великі, крок ≈5%": "Big, step ≈5%",
+  "Список": "List",
 
   // ---- start, profiles ----
   "Не вдалося запустити:": "Could not start:",
