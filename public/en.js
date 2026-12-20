@@ -27,11 +27,11 @@ export default {
   "сповіщення": "alert",
   "Круглі рівні": "Round levels",
   "Круглий рівень": "Round level",
-  "Сервер сам сповістить, коли монета зі списку пройде круглу ціну, наприклад BTC 47000 чи ETH 1600.": "The server alerts you by itself when a coin from the list passes a round price, for example BTC 47000 or ETH 1600.",
-  "Вимкнено": "Off",
+  "Сервер сам сповістить, коли монета пройде круглу ціну, наприклад BTC 47000 чи ETH 1600. Щоб додати іншу монету, відкрийте її графік.": "The server alerts you by itself when a coin passes a round price, for example BTC 47000 or ETH 1600. To add another coin, open its chart.",
+  "Додати {0}": "Add {0}",
+  "Прибрати {0}": "Remove {0}",
   "Усі, крок ≈2%": "All, step ≈2%",
   "Великі, крок ≈5%": "Big, step ≈5%",
-  "Список": "List",
 
   // ---- start, profiles ----
   "Не вдалося запустити:": "Could not start:",

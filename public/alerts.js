@@ -19,7 +19,7 @@ export function registerAlert(kc) {
 // t: { api, h, notice, num, name, assets, know, open(id), active, list, mark, busy() }
 export function alertsUi(t) {
   const { h, num, name } = t;
-  let data = { list: [], log: [], devices: [], key: '', rounds: { list: '', big: false } }, mine = null; // mine: адреса підписки цього пристрою
+  let data = { list: [], log: [], devices: [], key: '', rounds: { ids: [], big: false } }, mine = null; // mine: адреса підписки цього пристрою
   const can = isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !window.chrome?.webview;
   const enabled = () => can && Notification.permission === 'granted' && !!mine && data.devices.includes(mine);
   const change = body => t.api('alerts', body).then(set);
@@ -27,7 +27,7 @@ export function alertsUi(t) {
 
   async function set(next) {
     data = next;
-    await t.know([...data.list, ...data.log].map(x => x.asset));
+    await t.know([...[...data.list, ...data.log].map(x => x.asset), ...(data.rounds?.ids || [])]);
     for (const v of t.list()) v.setAlerts(data.list);
     $('bellBtn').classList.toggle('some', data.list.length > 0); $('bellBtn').lastChild.textContent = data.list.length || '';
     if ($('alertDlg').open) paint();
@@ -87,13 +87,15 @@ export function alertsUi(t) {
     return enabled() ? h('div', { className: 'dev' }, h('span', { textContent: tr`На цей пристрій сповіщення приходять` }), action(tr`Перевірити`, () => change({ op: 'test' })), action(tr`Вимкнути`, disable))
       : h('div', { className: 'dev' }, h('span', { textContent: tr`На цей пристрій сповіщення ще не приходять` }), action(tr`Увімкнути`, enable, 'primary'));
   }
-  // Round levels: the server alerts by itself for every coin of the chosen watchlist
+  // Round levels: the server alerts by itself for the chosen coins, BTC and ETH unless changed
   function rounds() {
-    const r = data.rounds || { list: '', big: false }, save = () => tryTo(() => change({ op: 'rounds', list: list.value, big: size.value === 'big' }));
-    const list = h('select', { onchange: save }, h('option', { value: '', textContent: tr`Вимкнено` }), ...t.lists().map(l => h('option', { value: l.id, textContent: l.name, selected: l.id === r.list })));
-    const size = h('select', { onchange: save, disabled: !r.list }, h('option', { value: '', textContent: tr`Усі, крок ≈2%` }), h('option', { value: 'big', textContent: tr`Великі, крок ≈5%`, selected: r.big }));
-    return [h('h3', { textContent: tr`Круглі рівні` }), h('p', { textContent: tr`Сервер сам сповістить, коли монета зі списку пройде круглу ціну, наприклад BTC 47000 чи ETH 1600.` }),
-      h('div', { className: 'rounds' }, h('label', {}, tr`Список`, list), h('label', {}, tr`Рівні`, size))];
+    const r = data.rounds, cur = t.active()?.asset, coin = a => (a.mult > 1 ? a.mult : '') + a.base, mine = r.ids.map(id => t.assets.get(id)).filter(Boolean);
+    const save = (ids, big = r.big) => tryTo(() => change({ op: 'rounds', ids, big }));
+    const chips = mine.map(a => { const del = h('button', { className: 'mini', ariaLabel: tr`Прибрати ${name(a)}`, onclick: () => save(r.ids.filter(x => x !== a.id)) }); del.innerHTML = ICON.cross; return h('span', { className: 'chip' }, t.mark(a), name(a), del); });
+    const add = cur && !cur.legs && !mine.some(a => coin(a) === coin(cur)) ? h('button', { className: 'chip', textContent: '+ ' + name(cur), ariaLabel: tr`Додати ${name(cur)}`, onclick: () => save([...r.ids, cur.id]) }) : null;
+    const size = h('select', { onchange: () => save(r.ids, size.value === 'big'), disabled: !mine.length }, h('option', { value: '', textContent: tr`Усі, крок ≈2%` }), h('option', { value: 'big', textContent: tr`Великі, крок ≈5%`, selected: r.big }));
+    return [h('h3', { textContent: tr`Круглі рівні` }), h('p', { textContent: tr`Сервер сам сповістить, коли монета пройде круглу ціну, наприклад BTC 47000 чи ETH 1600. Щоб додати іншу монету, відкрийте її графік.` }),
+      h('div', { className: 'coins' }, ...chips, add), h('label', { className: 'rounds' }, tr`Рівні`, size)];
   }
   let price, note, forId = '';
   function paint() {

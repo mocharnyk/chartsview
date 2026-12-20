@@ -5,7 +5,7 @@ import { candles, getState, setState } from './store.js';
 import { profiles } from './users.js';
 import { cleanSub, newKeys, push } from './push.js';
 
-const MIN = 6e4, LIMIT = { alerts: 100, log: 30, devices: 12 };
+const MIN = 6e4, LIMIT = { alerts: 100, log: 30, devices: 12, rounds: 30 };
 const bad = m => Object.assign(new Error(m), { status: 400 });
 const get = (u, key) => getState(u, key) || [];
 const title = a => (a.legs ? a.legs.map(title).join('/') : (a.mult > 1 ? a.mult : '') + a.base + a.quote + (a.market === 'perp' ? '.P' : ''));
@@ -23,8 +23,9 @@ let host = { listen: () => () => {}, tell: () => {}, prices: async () => new Map
 const watching = new Map(); // актив -> відписка від живих свічок
 const keys = () => { let k = getState('', 'vapid'); if (!k) setState('', 'vapid', k = newKeys()); return k; };
 const view = u => ({ list: get(u, 'alerts'), log: get(u, 'alertLog'), devices: get(u, 'push').map(d => d.endpoint), key: keys().pub, rounds: roundsOf(u) });
-// Round levels are on while the chosen watchlist still exists
-function roundsOf(u) { const r = getState(u, 'rounds'); return r && (getState(u, 'lists') || []).some(l => l.id === r.list) ? { list: r.list, big: !!r.big } : { list: '', big: false }; }
+// Round levels: BTC and ETH until the profile picks its own coins. An earlier version watched a whole watchlist, which proved too noisy.
+const ROUNDS = ['BTC', 'ETH'].map(b => `binance:perp:${b}USDT`);
+function roundsOf(u) { const r = getState(u, 'rounds'); return Array.isArray(r?.ids) ? { ids: r.ids, big: !!r.big } : { ids: ROUNDS, big: false }; }
 
 async function send(u, message) {
   const all = get(u, 'push'), done = await Promise.all(all.map(d => push(d, message, keys(), host.contact)));
@@ -68,7 +69,7 @@ function sync() {
     catchUp(id, seen);
   }
 }
-// ---- Round levels: the server itself alerts when a coin from the chosen watchlist passes a round price ----
+// ---- Round levels: the server itself alerts when one of the chosen coins passes a round price ----
 // Step: the smallest of 1, 2, 5 × 10^n that is at least 2% of the price (5% for big levels only)
 export function roundStep(price, big) {
   const min = price * (big ? .05 : .02), p = 10 ** Math.floor(Math.log10(min));
@@ -89,7 +90,7 @@ async function pollRounds() {
   if (polling) return;
   polling = true;
   try {
-    const jobs = profiles().map(p => ({ u: p.id, cfg: roundsOf(p.id) })).filter(j => j.cfg.list).map(j => ({ ...j, ids: getState(j.u, 'lists').find(l => l.id === j.cfg.list).items }));
+    const jobs = profiles().map(p => ({ u: p.id, cfg: roundsOf(p.id) })).map(j => ({ ...j, ids: j.cfg.ids })).filter(j => j.ids.length);
     const all = [...new Set(jobs.flatMap(j => j.ids))];
     if (!all.length) return;
     const price = await host.prices(all);
@@ -107,8 +108,8 @@ async function pollRounds() {
         at.set(k, level);
         hits.push({ a, p, level, dir: level > ref ? 'up' : 'down', text: `${k} ${level > ref ? '↑' : '↓'} ${plain(level)}` });
       }
-      if (!hits.length) continue;
       for (const k of [...at.keys()]) if (!listed.has(k)) at.delete(k);
+      if (!hits.length) continue;
       setState(u, 'roundsAt', Object.fromEntries(at));
       const fired = Date.now();
       setState(u, 'alertLog', [...hits.map(x => ({ id: randomUUID().slice(0, 8), asset: x.a.id, price: x.level, dir: x.dir, at: fired, fired, round: true, note: '' })), ...get(u, 'alertLog')].slice(0, LIMIT.log));
@@ -158,9 +159,14 @@ export const alerts = {
       for (const p of profiles()) { const all = get(p.id, 'push'), rest = all.filter(d => d.endpoint !== s.endpoint); if (rest.length < all.length) setState(p.id, 'push', rest); } // пристрій належить одному профілю
       setState(u, 'push', [...get(u, 'push'), s].slice(-LIMIT.devices));
     } else if (op === 'rounds') {
-      const list = (getState(u, 'lists') || []).some(l => l.id === body.list) ? body.list : '';
-      if (list !== roundsOf(u).list) { refs.delete(u); setState(u, 'roundsAt', {}); } // another list: start from the current prices
-      setState(u, 'rounds', { list, big: !!body.big });
+      if (!Array.isArray(body.ids) || body.ids.length > LIMIT.rounds) throw bad('Невірний список');
+      const ids = [], coins = new Set();
+      for (const id of new Set(body.ids.map(String))) { const a = await asset(id); if (!a.legs && !coins.has(coin(a))) { coins.add(coin(a)); ids.push(a.id); } }
+      const at = refsOf(u), before = new Set();
+      for (const id of roundsOf(u).ids) { const a = await asset(id).catch(() => null); if (a) before.add(coin(a)); }
+      for (const k of [...at.keys()]) if (!coins.has(k) || !before.has(k)) at.delete(k); // a coin that was not watched until now starts from its current price
+      setState(u, 'roundsAt', Object.fromEntries(at));
+      setState(u, 'rounds', { ids, big: !!body.big });
       pollRounds();
     } else if (op === 'forget') setState(u, 'push', get(u, 'push').filter(d => d.endpoint !== body.endpoint));
     else if (op === 'test') { if (!await send(u, { title: 'ChartsView', body: 'Сповіщення працюють', id: 'test' })) throw bad('Не вдалося надіслати. Увімкніть сповіщення на пристрої ще раз'); }
