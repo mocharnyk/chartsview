@@ -119,6 +119,11 @@ export default {
   "Найбільше зростання": "Biggest gainers",
   "Мій порядок": "My order",
 
+  "Мітка": "Flag",
+  "Мітка {0}": "Flag {0}",
+  "Прибрати мітку": "Remove flag",
+  "Мітку не збережено: сервер не відповідає": "The flag was not saved: the server is not responding",
+
   // ---- history, timeframes ----
   "Так далеко показую {0}і свічки: {1}их було б забагато": "That far back I show {0} candles: {1} ones would be too many",
   "Історія {0} починається": "The history of {0} starts on",

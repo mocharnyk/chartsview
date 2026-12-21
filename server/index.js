@@ -5,7 +5,7 @@ import { randomUUID, createHash } from 'node:crypto';
 import { sources, asset, search, compare, cached } from './catalog.js';
 import { rangeProfile, rangeSums } from './profile.js';
 import { candles, getState, setState, stats, worker } from './store.js';
-import { user, profiles, addProfile, renameProfile, removeProfile, cleanLists } from './users.js';
+import { user, profiles, addProfile, renameProfile, removeProfile, cleanLists, cleanFlags } from './users.js';
 import { TF } from './util.js';
 import { legIds, baseTf, live, pairQuote } from './pair.js';
 import { loadDays, dayChange } from './day.js';
@@ -16,7 +16,7 @@ import { logoStore } from './logos.js';
 const PORT = Number(process.env.PORT) || 8787;
 const SITE = { host: (process.env.PUBLIC_HOST || '').toLowerCase(), key: process.env.ACCESS_KEY || '' };
 const bad = (m, status = 400) => Object.assign(new Error(m), { status });
-const STATE_KEY = /^(lists|prefs|drawings:\S{3,120})$/;
+const STATE_KEY = /^(lists|prefs|flags|drawings:\S{3,120})$/;
 const who = q => user(q.get('u') || 'local');
 
 const histories = new Map();
@@ -30,7 +30,7 @@ const api = {
     if (!me) return { profiles: list, me: null };
     const lists = getState(me, 'lists'), prefs = getState(me, 'prefs');
     const ids = [...new Set([...(lists || []).flatMap(l => l.items), ...(prefs?.panes || []).map(p => p?.asset)])].filter(id => typeof id === 'string' && id).slice(0, 300);
-    return { profiles: list, me, lists, prefs, assets: (await Promise.allSettled(ids.map(asset))).filter(r => r.status === 'fulfilled').map(r => r.value) };
+    return { profiles: list, me, lists, prefs, flags: getState(me, 'flags'), assets: (await Promise.allSettled(ids.map(asset))).filter(r => r.status === 'fulfilled').map(r => r.value) };
   },
   'GET /api/assets': async q => {
     const ids = (q.get('ids') || '').split(',').filter(Boolean).slice(0, 200);
@@ -82,7 +82,7 @@ const api = {
     const key = q.get('key') || '', u = who(q);
     if (key === 'watchlist') throw bad('термінал оновлено, натисніть F5'); // сторінка попередньої версії
     if (!STATE_KEY.test(key)) throw bad('Невірний ключ');
-    setState(u, key, key === 'lists' ? await cleanLists(body, getState(u, key) || [], asset) : body);
+    setState(u, key, key === 'lists' ? await cleanLists(body, getState(u, key) || [], asset) : key === 'flags' ? cleanFlags(body) : body);
     // Інші вікна цього профілю мають одразу побачити зміни, інакше їхня стара копія затерла б нові малюнки
     if (key !== 'prefs') for (const [cid, c] of clients) if (c.user === u && cid !== q.get('cid')) send(c.res, 'state', key);
     return { ok: true };

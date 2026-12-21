@@ -52,6 +52,12 @@ export async function cleanLists(body, old, asset) {
   return lists;
 }
 
+// Watchlist flags also come from the page: asset id -> colour number
+export function cleanFlags(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw bad('Невірний запит');
+  return Object.fromEntries(Object.entries(body).filter(([id, n]) => id.length <= 120 && Number.isInteger(n) && n >= 1 && n <= 9).slice(0, 500));
+}
+
 // Перехід зі старої версії: там був один користувач і один вотчліст без назви
 if (!profiles().length) save([{ id: 'local', name: 'Мій профіль', color: COLORS[0] }]);
 for (const { id } of profiles()) {

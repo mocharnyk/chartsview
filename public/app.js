@@ -48,7 +48,7 @@ const phone = matchMedia('(max-width:760px), (hover:none) and (max-height:500px)
 // Широке вікно: актив, керування графіком і показники стають в один ряд
 const fitHead = () => { const rem = phone.matches ? 0 : innerWidth / parseFloat(getComputedStyle(document.documentElement).fontSize), c = document.documentElement.classList; c.toggle('wide', rem >= 124); c.toggle('roomy', rem >= 150); }; // roomy: у ряд вміщається ще й смуга малюнка
 addEventListener('resize', fitHead); phone.addEventListener('change', fitHead);
-let lists = [], watch = [], assets = new Map(), quotes = {}; // watch: активи вибраного вотчліста
+let lists = [], watch = [], assets = new Map(), quotes = {}, flags = {}; // watch: активи вибраного вотчліста
 let prefs = { layout: '1', active: 0, panes: [], sync: { cross: true, time: false, tf: false, asset: false }, risk: { deposit: 1000, pct: 1, lev: 5 }, watchOpen: innerWidth > 760, magnet: false, size: null, theme: 'graphite', last: {}, list: 'main', sort: '', favs: [], labels: false, colors: [], keep: false, styles: {}, v: 2 }; // favs: назви інструментів та індикаторів
 const uiSize = () => prefs.size || 'm';
 let prefsTimer;
@@ -221,6 +221,7 @@ async function reload(key) {
     setLists(value); head(); renderWatch();
     return;
   }
+  if (key === 'flags') { flags = value || {}; renderWatch(); return; }
   const same = list().filter(v => 'drawings:' + v.asset?.id === key), doc = same[0]?.drawings.doc;
   if (!doc || !value || JSON.stringify(value) === JSON.stringify(doc.items)) return;
   stopTool();
@@ -784,6 +785,24 @@ const small = (icon, tip, onclick) => { const b = iconBtn(icon, tip, onclick); b
 $('star').onclick = () => cur() && toggleWatch(cur());
 const SINCE = tr`Зміна від початку доби, 00:00 UTC`; $('chg').dataset.tip = SINCE;
 // Один рядок на актив, колонки як у TradingView
+// ---- Flags: colour marks on watchlist rows, one per asset, the same in every list of the profile ----
+const FLAGS = ['#f23645', '#ff9800', '#fdd835', '#22ab94', '#3d8bff', '#9c5cf6', '#f06292'];
+const flagBox = h('div', { id: 'flagMenu', popover: 'auto' }); document.body.append(flagBox);
+function setFlag(a, n) {
+  if (n) flags[a.id] = n; else delete flags[a.id];
+  renderWatch();
+  api('state?key=flags', flags).catch(() => notice(tr`Мітку не збережено: сервер не відповідає`));
+}
+// Without x and y the menu opens in the middle of the screen: that is how the phone calls it
+function openFlags(a, x, y) {
+  const now = flags[a.id], pick = n => () => { flagBox.hidePopover(); setFlag(a, n); };
+  flagBox.replaceChildren(...FLAGS.map((color, i) => { const b = iconBtn(ICON.flag, tr`Мітка ${i + 1}`, pick(now === i + 1 ? 0 : i + 1)); b.classList.add('flag', 'flagged'); b.classList.toggle('on', now === i + 1); b.style.color = color; return b; }),
+    ...(now ? [iconBtn(ICON.cross, tr`Прибрати мітку`, pick(0))] : []));
+  flagBox.showPopover();
+  const w = flagBox.offsetWidth, tall = flagBox.offsetHeight;
+  flagBox.style.left = Math.max(8, Math.min(x ?? (innerWidth - w) / 2, innerWidth - w - 8)) + 'px';
+  flagBox.style.top = Math.max(8, Math.min(y ?? (innerHeight - tall) / 2, innerHeight - tall - 8)) + 'px';
+}
 function renderWatch() {
   if (rowDrag.busy) return; // домалюємо, коли рядок відпустять
   const all = sorted(watch.map(id => assets.get(id)).filter(Boolean), prefs.sort, quotes, name), names = all.map(name);
@@ -792,10 +811,13 @@ function renderWatch() {
     return list.length ? [h('h2', { textContent: title }), ...list.map(a => {
       const x = iconBtn(ICON.trash, tr`Прибрати ` + full(a), e => { e.stopPropagation(); if (e.detail < 2) toggleWatch(a); }); // другий клік подвійного влучив би вже в сусідній рядок
       x.title = ' '; x.classList.add('del');
+      const n = flags[a.id], f = iconBtn(ICON.flag, tr`Мітка`, e => { e.stopPropagation(); const b = f.getBoundingClientRect(); openFlags(a, b.left, b.bottom + 2); });
+      f.title = ' '; f.classList.add('flag'); if (n) { f.classList.add('flagged'); f.style.color = FLAGS[n - 1]; }
       const twin = names.indexOf(name(a)) !== names.lastIndexOf(name(a)); // та сама назва з різних бірж: показуємо біржу
       const r = h('div', { className: 'w' + (cur()?.id === a.id ? ' on' : ''), tabIndex: 0, title: full(a), onclick: () => { open(a); if (phone.matches) showWatch(false); } },
         h('div', { className: 'name' }, mark(a), tick(a), twin ? h('small', { className: 'twin', textContent: a.sourceName }) : null, h('small', { className: 'sub', textContent: a.legs ? tr`Парний графік` : (a.market === 'perp' ? tr`Ф’ючерс · ` : tr`Спот · `) + a.sourceName })),
-        h('span', { className: 'p' }), h('span', { className: 'd' }), h('span', { className: 'c' }), x);
+        h('span', { className: 'p' }), h('span', { className: 'd' }), h('span', { className: 'c' }), x, f);
+      r.oncontextmenu = e => { e.preventDefault(); if (e.pointerType !== 'touch' && !rowDrag.busy) openFlags(a, e.clientX, e.clientY); };
       r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) r.onclick(); };
       r.dataset.id = a.id; r.dataset.kind = kind; return r;
     })] : [];
@@ -852,6 +874,7 @@ addEventListener('popstate', () => { if (phone.matches && $('watch').hidden) sho
 const mobile = phoneUi(phone, { search: () => openSearch(), inds: () => $('indsBtn').click(), stopTool: () => { closeFly(); stopTool(); }, showList: () => showWatch(true),
   menu: () => { const a = cur(), on = a && watch.includes(a.id); return [
     a && [ICON.star, on ? tr`Прибрати зі списку «${curList().name}»` : tr`Додати у список «${curList().name}»`, () => toggleWatch(a), on],
+    a && [ICON.flag, tr`Мітка`, () => setTimeout(() => openFlags(a), 60), !!flags[a.id]],
     [ICON.bell, tr`Сповіщення`, () => bells.open()], [ICON.replay, tr`Повтор історії`, () => replay.start()],
     [ICON.save, tr`Поділитися знімком`, saveShot], [ICON.copy, tr`Скопіювати знімок`, copyShot], [ICON[1], tr`Стиль`, () => $('viewMenu').showPopover()]].filter(Boolean); } });
 phone.addEventListener('change', () => { $('watch').hidden = !phone.matches && !prefs.watchOpen; });
@@ -1004,6 +1027,7 @@ fitHead();
   await whoAmI(boot);
   const ready = boot?.me === me && Array.isArray(boot.lists);
   const [w, p] = ready ? [boot.lists, boot.prefs] : await Promise.all([api('state?key=lists'), api('state?key=prefs')]);
+  flags = (ready ? boot.flags : await api('state?key=flags').catch(() => null)) || {};
   if (ready) for (const a of boot.assets) assets.set(a.id, a);
   if (p) for (const k of Object.keys(prefs)) if (p[k] != null) prefs[k] = p[k];
   if (p && !p.v) { prefs.sync.time = false; savePrefs(); } // раніше прокрутка одного графіка рухала всі

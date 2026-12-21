@@ -60,6 +60,7 @@ const ui = {
   gear: '<path d="M3.5 7.5h8M17 7.5h3.5M3.5 16.5H7M12.5 16.5h8"/><circle class="l" cx="14.2" cy="7.5" r="2.6"/><circle class="l" cx="9.8" cy="16.5" r="2.6"/>',
   grip: '<g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g>',
   user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  flag: '<path d="M6.5 21V4"/><path class="f" d="M6.5 4.5h11l-2.6 4 2.6 4h-11z"/>',
   star: '<path d="m12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
   1: '<rect class="a" x="3.5" y="4.5" width="17" height="15" rx="2"/><rect x="3.5" y="4.5" width="17" height="15" rx="2"/>',
   '2v': '<path class="a" d="M3.5 4.5H12v15H3.5z"/><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M12 4.5v15"/>',

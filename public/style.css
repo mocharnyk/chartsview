@@ -173,7 +173,7 @@ html.wait body { visibility:hidden; }
 #watch .top { position:sticky; top:0; z-index:2; height:2.7rem; background:var(--surf); display:flex; align-items:center; justify-content:space-between; padding:0 .25rem 0 .1rem; gap:.4rem; } #watch .top > * { flex:none; } #watch .top > .which { flex:0 1 auto; } #watch .which { background:none !important; padding:.35rem .4rem !important; min-width:0; } #watch .which:hover { background:var(--hover) !important; } #watch .top b { font-size:.92rem; overflow:hidden; text-overflow:ellipsis; } #watch .empty { color:var(--dim); margin:1.2rem .7rem; } #watch .top button { display:flex; align-items:center; gap:.35rem; padding:.3rem .7rem .3rem .5rem; background:var(--raised); } #watch .top button:hover { background:var(--hover); } #watch .top svg { width:1.15rem; height:1.15rem; }
 /* Рядки спільною сіткою: ширину колонок задає найдовше число списку */
 .rows { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; column-gap:.6rem; font-size:.8rem; font-variant-numeric:tabular-nums; }
-.cols, .w { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:center; padding:0 1.5rem 0 .5rem; } .cols span, .w > span { text-align:right; white-space:nowrap; } .cols span:first-child { text-align:left; }
+.cols, .w { grid-column:1 / -1; display:grid; grid-template-columns:subgrid; align-items:center; padding:0 1.5rem 0 1.15rem; } .cols span, .w > span { text-align:right; white-space:nowrap; } .cols span:first-child { text-align:left; }
 .cols { position:sticky; top:2.7rem; z-index:1; height:1.5rem; background:var(--surf); color:var(--dim); font-size:.72rem; }
 #watch h2 { grid-column:1 / -1; font-size:.7rem; font-weight:500; color:var(--dim); margin:.4rem .5rem .1rem; line-height:1.2; }
 .w { position:relative; height:1.6rem; border-radius:min(var(--rb), .4rem); cursor:pointer; scroll-margin-top:4.3rem; }
@@ -269,3 +269,10 @@ tbody tr { cursor:pointer; } tbody tr:hover, tbody tr.on { background:var(--rais
   body { padding-top:calc(env(safe-area-inset-top) + 18px); } body::before { content:""; position:fixed; inset:0 0 auto; height:calc(env(safe-area-inset-top) + 18px); background:var(--surf); z-index:1; }
 } }
 @media (prefers-reduced-motion:no-preference) { button, .w { transition:background-color .12s, color .12s; } }
+
+/* Flags on watchlist rows and their colour menu */
+.w .flag { position:absolute; left:0; top:0; display:grid; place-items:center; width:1.15rem; height:100%; padding:0; color:var(--dim); background:none; opacity:0; } .w .flag svg { width:.8rem; height:.8rem; } .flag.flagged svg .f { fill:currentColor; } .w .flag:hover { background:none; } .w .flag.flagged { opacity:1; }
+@media (hover:hover) { .w:hover .flag:not(.flagged), .w .flag:focus-visible { opacity:.5; } .w .flag:not(.flagged):hover { opacity:1; color:var(--ink); } #watch.dragging .flag:not(.flagged) { opacity:0; } }
+@media (hover:none) { .w .flag:not(.flagged) { opacity:.35; } }
+#flagMenu { position:fixed; margin:0; inset:auto; padding:.3rem; border:1px solid var(--line); border-radius:.8rem; background:var(--panel); box-shadow:0 8px 28px #0007; } #flagMenu:popover-open { display:flex; gap:.1rem; } #flagMenu button { display:grid; place-items:center; width:2.1rem; height:2.1rem; padding:0; border-radius:.5rem; color:var(--dim); } #flagMenu button.on { background:var(--hover); box-shadow:inset 0 0 0 1px var(--line); } #flagMenu svg { width:1.15rem; height:1.15rem; }
+@media (max-width:760px), (hover:none) and (max-height:500px) { .w .flag { width:1rem; } .w .flag:not(.flagged) { opacity:0; pointer-events:none; } #flagMenu button { width:2.55rem; height:2.8rem; } #flagMenu svg { width:1.5rem; height:1.5rem; } }

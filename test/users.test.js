@@ -46,3 +46,8 @@ test('вотчлісти перевіряються перед збережен�
   await no([{ id: 'a', name: 'a', items: [] }, { id: 'a', name: 'b', items: [] }], /Невірний/); await no([A], /Невірний/);
   await no([{ id: 'a', name: 'a', items: Array.from({ length: 201 }, (_, i) => 'x' + i) }], /не більше 200/);
 });
+
+test('flags: only known colour numbers are kept', () => {
+  assert.deepEqual(u.cleanFlags({ 'binance:perp:BTCUSDT': 3, a: 0, b: 10, c: '2', d: 1.5, ['x'.repeat(121)]: 1 }), { 'binance:perp:BTCUSDT': 3 });
+  assert.throws(() => u.cleanFlags([1]), /Невірний/); assert.throws(() => u.cleanFlags(null), /Невірний/);
+});
