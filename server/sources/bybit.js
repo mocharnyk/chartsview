@@ -34,7 +34,7 @@ export default {
     } while (cursor && market === 'perp');
     return all
       .filter(s => s.status === 'Trading' && QUOTES.includes(s.quoteCoin) && (market === 'spot' || s.contractType === 'LinearPerpetual'))
-      .map(s => ({ raw: s.symbol, ...normBase(s.baseCoin), quote: s.quoteCoin, precision: decimals(s.priceFilter.tickSize), kind: 'crypto' }));
+      .map(s => ({ raw: s.symbol, ...normBase(s.baseCoin), quote: s.quoteCoin, precision: decimals(s.priceFilter.tickSize), kind: 'crypto', listed: +s.launchTime || undefined }));
   },
   async candles(a, tf, { end, limit }) {
     const r = await get(`/kline?category=${cat(a.market)}&symbol=${encodeURIComponent(a.raw)}&interval=${IV[tf]}&limit=${limit}${end ? `&end=${end}` : ''}`);
@@ -42,7 +42,7 @@ export default {
   },
   async tickers(market) {
     const r = await get(`/tickers?category=${cat(market)}`);
-    return new Map(r.list.map(t => [t.symbol, { price: +t.lastPrice, change: +t.price24hPcnt * 100, volume: +t.turnover24h, high: +t.highPrice24h, low: +t.lowPrice24h }]));
+    return new Map(r.list.map(t => [t.symbol, { price: +t.lastPrice, change: +t.price24hPcnt * 100, volume: +t.turnover24h, high: +t.highPrice24h, low: +t.lowPrice24h, ...(t.fundingRate ? { funding: +t.fundingRate } : {}) }]));
   },
   async book(a) {
     const limit = a.market === 'spot' ? 200 : 500;

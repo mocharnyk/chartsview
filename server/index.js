@@ -11,6 +11,7 @@ import { legIds, baseTf, live, pairQuote } from './pair.js';
 import { loadDays, dayChange } from './day.js';
 import { gate } from './gate.js';
 import { alerts, startAlerts } from './alerts.js';
+import { market, startMarket } from './market.js';
 import { logoStore } from './logos.js';
 
 const PORT = Number(process.env.PORT) || 8787;
@@ -23,6 +24,7 @@ const histories = new Map();
 const logo = logoStore();
 const api = {
   'GET /api/search': q => search(q.get('q') || '', { market: q.get('market'), quote: q.get('quote') }),
+  'GET /api/market': q => market(Object.fromEntries(['kind', 'period', 'sort', 'source', 'min'].map(k => [k, q.get(k)]))),
   'GET /api/compare': q => compare(q.get('base') || '', q.get('market') === 'spot' ? 'spot' : 'perp', q.get('quote')),
   // Усе потрібне для запуску сторінки одним запитом: профілі, списки, налаштування й активи з них
   'GET /api/boot': async q => {
@@ -154,13 +156,14 @@ async function prices(ids) {
   })));
   return out;
 }
+startMarket();
 startAlerts({ listen, prices, contact: 'https://' + (SITE.host || 'localhost'), tell: (u, ev, data) => { for (const c of clients.values()) if (c.user === u) send(c.res, ev, data); } });
 
 // ---- http ----
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const FILES = new Map([
   ['/', 'public/index.html'],
-  ...['app.js', 'view.js', 'style.css', 'indicators.js', 'drawings.js', 'legend.js', 'levels.js', 'theme.js', 'ranges.js', 'scale.js', 'icons.js', 'shot.js', 'phone.js', 'alerts.js', 'replay.js', 'order.js', 'strip.js', 'objects.js', 'settings.js', 'i18n.js', 'en.js', 'sw.js', 'icon.svg', 'icon-m-180.png', 'icon-m-192.png', 'icon-m-512.png', 'icon-m-mask.png', 'app.webmanifest'].map(f => ['/' + f, 'public/' + f]),
+  ...['app.js', 'view.js', 'style.css', 'indicators.js', 'drawings.js', 'legend.js', 'levels.js', 'theme.js', 'ranges.js', 'scale.js', 'icons.js', 'shot.js', 'phone.js', 'alerts.js', 'replay.js', 'order.js', 'strip.js', 'objects.js', 'settings.js', 'scan.js', 'i18n.js', 'en.js', 'sw.js', 'icon.svg', 'icon-m-180.png', 'icon-m-192.png', 'icon-m-512.png', 'icon-m-mask.png', 'app.webmanifest'].map(f => ['/' + f, 'public/' + f]),
   ['/klinecharts.js', 'node_modules/klinecharts/dist/umd/klinecharts.min.js'],
 ]);
 // Браузер починає качати всі модулі разом зі сторінкою, а не дізнається про них по черзі

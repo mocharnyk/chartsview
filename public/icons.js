@@ -42,6 +42,7 @@ const ui = {
   lock: '<rect class="a" x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="5" y="11" width="14" height="9.5" rx="2"/>',
   open: '<path d="M8 11V8a4 4 0 0 1 7.7-1.5"/><rect x="5" y="11" width="14" height="9.5" rx="2"/>',
   dash: '<path d="M3 12h4M10 12h4M17 12h4" stroke-width="2.4"/>', edit: '<path d="M4.5 19.5l1-4.5L16 4.5 19.5 8 9 18.5z"/>',
+  scan: '<path d="M4 19V13M9.3 19V9M14.6 19v-5"/><path class="l" d="M20 19V5"/><path d="m17 7.5 3-3 3 3"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>', plus: '<path d="M12 5v14M5 12h14"/>', down: '<path d="m7 10 5 5 5-5"/>', cross: '<path d="m7 7 10 10M17 7 7 17"/>',
   bell: '<path class="a" d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path class="l" d="M10 21h4"/>',
   replay: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/><path class="d" d="M10.3 8.8v6.4l5-3.2z"/>',

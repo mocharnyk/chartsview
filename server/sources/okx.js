@@ -29,7 +29,7 @@ export default {
     return d.filter(s => s.state === 'live' && (market === 'spot' || s.ctType === 'linear')).map(s => {
       const [b, quote] = s.instId.split('-');
       if (market === 'perp') ctVal.set(s.instId, +s.ctVal * (+s.ctMult || 1));
-      return { raw: s.instId, ...normBase(b), quote, precision: decimals(s.tickSz), kind: market === 'perp' && +s.instCategory > 1 ? 'tradfi' : 'crypto' }; // 1 крипта, 3 акції та індекси, 4 товари
+      return { raw: s.instId, ...normBase(b), quote, precision: decimals(s.tickSz), kind: market === 'perp' && +s.instCategory > 1 ? 'tradfi' : 'crypto', listed: +s.listTime || undefined }; // 1 крипта, 3 акції та індекси, 4 товари
     }).filter(s => QUOTES.includes(s.quote));
   },
   async candles(a, tf, { end, limit }) {
@@ -45,6 +45,7 @@ export default {
       volume: market === 'spot' ? +t.volCcy24h : t.volCcy24h * t.last, high: +t.high24h, low: +t.low24h,
     }]));
   },
+  fundings: async () => new Map((await get('/public/funding-rate?instId=ANY')).map(x => [x.instId, +x.fundingRate])),
   async book(a) {
     const limit = 5000, mul = a.market === 'spot' ? 1 : ctVal.get(a.raw) || 1;
     const [b] = await get(`/market/books-full?instId=${encodeURIComponent(a.raw)}&sz=${limit}`);

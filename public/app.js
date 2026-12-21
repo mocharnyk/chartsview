@@ -15,6 +15,7 @@ import { stripUi } from './strip.js';
 import { settingsUi, canSet } from './settings.js';
 import { objectsUi } from './objects.js';
 import { dragRows, SORTS, sorted } from './order.js';
+import { scanUi, SCAN } from './scan.js';
 
 const kc = window.klinecharts;
 const $ = id => document.getElementById(id);
@@ -49,7 +50,7 @@ const phone = matchMedia('(max-width:760px), (hover:none) and (max-height:500px)
 const fitHead = () => { const rem = phone.matches ? 0 : innerWidth / parseFloat(getComputedStyle(document.documentElement).fontSize), c = document.documentElement.classList; c.toggle('wide', rem >= 124); c.toggle('roomy', rem >= 150); }; // roomy: у ряд вміщається ще й смуга малюнка
 addEventListener('resize', fitHead); phone.addEventListener('change', fitHead);
 let lists = [], watch = [], assets = new Map(), quotes = {}, flags = {}; // watch: активи вибраного вотчліста
-let prefs = { layout: '1', active: 0, panes: [], sync: { cross: true, time: false, tf: false, asset: false }, risk: { deposit: 1000, pct: 1, lev: 5 }, watchOpen: innerWidth > 760, magnet: false, size: null, theme: 'graphite', last: {}, list: 'main', sort: '', favs: [], labels: false, colors: [], keep: false, styles: {}, v: 2 }; // favs: назви інструментів та індикаторів
+let prefs = { layout: '1', active: 0, panes: [], sync: { cross: true, time: false, tf: false, asset: false }, risk: { deposit: 1000, pct: 1, lev: 5 }, watchOpen: innerWidth > 760, magnet: false, size: null, theme: 'graphite', last: {}, list: 'main', sort: '', favs: [], labels: false, colors: [], keep: false, styles: {}, scan: { ...SCAN }, v: 2 }; // favs: назви інструментів та індикаторів
 const uiSize = () => prefs.size || 'm';
 let prefsTimer;
 const storePrefs = () => { prefsTimer = null; return api('state?key=prefs', prefs).catch(() => {}); };
@@ -469,7 +470,7 @@ function pasteDrawing(view = hover || active(), at = spot(view)) {
 }
 // Стрілки вгору і вниз: наступний актив вотчліста
 function stepWatch(dir) {
-  const rows = [...$('watch').querySelectorAll('.w')], i = rows.findIndex(r => r.classList.contains('on')), next = rows[i < 0 ? (dir > 0 ? 0 : rows.length - 1) : i + dir];
+  const rows = [...$('watch').querySelectorAll('.w')], i = scan.on && scan.step() ? -1 : rows.findIndex(r => r.classList.contains('on')), next = rows[i < 0 ? (dir > 0 ? 0 : rows.length - 1) : i + dir];
   if (next) { next.click(); next.scrollIntoView({ block: 'nearest' }); }
   return rows.length > 0;
 }
@@ -521,6 +522,7 @@ document.addEventListener('keydown', e => {
   else if (ctrl && e.code === 'KeyY') redo();
   else if (alt && e.code === 'KeyL') levels();
   else if (alt && e.code === 'KeyG') goDate();
+  else if (alt && e.code === 'KeyQ') { if ($('watch').hidden) showWatch(true); toggleScan(!scan.on); }
   else if (alt && e.code === 'KeyO') { if (!phone.matches) objs.toggle(); }
   else if (alt && digit <= 4) setLayout(['1', '2v', '2h', '4'][digit - 1]);
   else if (plain && digit && !e.shiftKey) setTf(Object.keys(TFS)[digit - 1]);
@@ -755,7 +757,7 @@ async function toggleWatch(a, add = !watch.includes(a.id)) {
   else notice(tr`${full(a)} прибрано з «${title}»`, 10000, () => changeLists(all => { const l = all.find(x => x.id === id); if (!l || l.items.includes(a.id)) return false; l.items.splice(at, 0, a.id); }));
   if (add) [...$('watch').querySelectorAll('.w')].find(x => x.dataset.id === a.id)?.scrollIntoView({ block: 'nearest' });
 }
-function pickList(id) { prefs.list = id; savePrefs(); setLists(lists); head(); renderWatch(); }
+function pickList(id) { prefs.list = id; savePrefs(); setLists(lists); head(); if (scan.on) toggleScan(false); else renderWatch(); }
 async function newList() {
   const title = await ask(tr`Назва нового списку`);
   if (!title) return;
@@ -772,7 +774,7 @@ async function removeList(l) {
 }
 function openLists(at) {
   const m = $('listMenu'), act = fn => () => { m.hidePopover(); fn(); };
-  m.replaceChildren(...lists.map(l => h('div', { className: 'line' }, h('button', { className: 'pick' + (l === curList() ? ' on' : ''), onclick: act(() => pickList(l.id)) }, h('span', { textContent: l.name }), h('small', { textContent: l.items.length })),
+  m.replaceChildren((b => { b.className = 'pick' + (scan.on ? ' on' : ''); return b; })(withIcon(ICON.scan, tr`Скринер ринку`, act(() => toggleScan(true)))), h('hr'), ...lists.map(l => h('div', { className: 'line' }, h('button', { className: 'pick' + (l === curList() && !scan.on ? ' on' : ''), onclick: act(() => pickList(l.id)) }, h('span', { textContent: l.name }), h('small', { textContent: l.items.length })),
     small(ICON.edit, tr`Перейменувати`, act(() => renameList(l))), lists.length > 1 ? small(ICON.trash, tr`Видалити список`, act(() => removeList(l))) : null)), h('hr'),
   (b => { b.className = 'pick'; return b; })(withIcon(ICON.plus, tr`Новий список`, act(newList))), h('hr'), h('h2', { textContent: tr`Порядок` }),
   ...Object.entries(SORTS).map(([k, textContent]) => h('button', { className: 'pick sort' + (k === prefs.sort ? ' on' : ''), textContent, onclick: act(() => setSort(k)) })));
@@ -803,7 +805,30 @@ function openFlags(a, x, y) {
   flagBox.style.left = Math.max(8, Math.min(x ?? (innerWidth - w) / 2, innerWidth - w - 8)) + 'px';
   flagBox.style.top = Math.max(8, Math.min(y ?? (innerHeight - tall) / 2, innerHeight - tall - 8)) + 'px';
 }
+function flagBtn(a) {
+  const n = flags[a.id], f = iconBtn(ICON.flag, tr`Мітка`, e => { e.stopPropagation(); const b = f.getBoundingClientRect(); openFlags(a, b.left, b.bottom + 2); });
+  f.title = ' '; f.classList.add('flag'); if (n) { f.classList.add('flagged'); f.style.color = FLAGS[n - 1]; }
+  return f;
+}
+const flagMenuOn = (r, a) => { r.oncontextmenu = e => { e.preventDefault(); if (e.pointerType !== 'touch' && !rowDrag.busy) openFlags(a, e.clientX, e.clientY); }; };
+// The top of the right panel: the watchlist and the screener share it
+function watchTop() {
+  const which = h('button', { className: 'which', onclick: () => openLists(which) }, h('b', { textContent: scan.on ? tr`Скринер` : curList().name })); which.insertAdjacentHTML('beforeend', ICON.down);
+  which.dataset.tip = tr`Вибрати або створити список`;
+  const s = iconBtn(ICON.scan, scan.on ? tr`Повернутися до вотчліста` : tr`Скринер ринку: що зараз рухається`, () => toggleScan(!scan.on), 'Alt+Q'); s.className = 'scanBtn' + (scan.on ? ' on' : ''); if (scan.on) delete s.dataset.tip; // the tip would cover the filters right below
+  return h('div', { className: 'top' }, h('button', { className: 'me', ariaLabel: tr`Профілі`, onclick: () => $('meBtn').click() }, ...profiles.filter(p => p.id === me).map(avatar)), which, s, withIcon(ICON.plus, tr`Додати`, () => openSearch('', true)));
+}
+const scan = scanUi({ api, h, box: $('watch'), usd, pct, prefs: () => prefs, save: savePrefs, assets, top: watchTop, shown: () => !$('watch').hidden && !document.hidden,
+  row(a, cols) {
+    const star = starBtn(a), r = h('div', { className: 'w' + (cur()?.id === a.id ? ' on' : ''), tabIndex: 0, title: full(a), onclick: () => { scan.step(); open(a); if (phone.matches) showWatch(false); } },
+      h('div', { className: 'name' }, mark(a), tick(a), h('small', { className: 'sub', textContent: a.sourceName })), ...cols.map(className => h('span', { className })), star, flagBtn(a));
+    star.addEventListener('click', e => e.stopPropagation()); star.title = ' ';
+    r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) r.onclick(); };
+    flagMenuOn(r, a); r.dataset.id = a.id; return r;
+  } });
+function toggleScan(on) { scan.toggle(on, renderWatch); }
 function renderWatch() {
+  if (scan.on) return scan.render();
   if (rowDrag.busy) return; // домалюємо, коли рядок відпустять
   const all = sorted(watch.map(id => assets.get(id)).filter(Boolean), prefs.sort, quotes, name), names = all.map(name);
   const group = (title, kind) => {
@@ -811,28 +836,24 @@ function renderWatch() {
     return list.length ? [h('h2', { textContent: title }), ...list.map(a => {
       const x = iconBtn(ICON.trash, tr`Прибрати ` + full(a), e => { e.stopPropagation(); if (e.detail < 2) toggleWatch(a); }); // другий клік подвійного влучив би вже в сусідній рядок
       x.title = ' '; x.classList.add('del');
-      const n = flags[a.id], f = iconBtn(ICON.flag, tr`Мітка`, e => { e.stopPropagation(); const b = f.getBoundingClientRect(); openFlags(a, b.left, b.bottom + 2); });
-      f.title = ' '; f.classList.add('flag'); if (n) { f.classList.add('flagged'); f.style.color = FLAGS[n - 1]; }
       const twin = names.indexOf(name(a)) !== names.lastIndexOf(name(a)); // та сама назва з різних бірж: показуємо біржу
       const r = h('div', { className: 'w' + (cur()?.id === a.id ? ' on' : ''), tabIndex: 0, title: full(a), onclick: () => { open(a); if (phone.matches) showWatch(false); } },
         h('div', { className: 'name' }, mark(a), tick(a), twin ? h('small', { className: 'twin', textContent: a.sourceName }) : null, h('small', { className: 'sub', textContent: a.legs ? tr`Парний графік` : (a.market === 'perp' ? tr`Ф’ючерс · ` : tr`Спот · `) + a.sourceName })),
-        h('span', { className: 'p' }), h('span', { className: 'd' }), h('span', { className: 'c' }), x, f);
-      r.oncontextmenu = e => { e.preventDefault(); if (e.pointerType !== 'touch' && !rowDrag.busy) openFlags(a, e.clientX, e.clientY); };
+        h('span', { className: 'p' }), h('span', { className: 'd' }), h('span', { className: 'c' }), x, flagBtn(a));
+      flagMenuOn(r, a);
       r.onkeydown = e => { if (e.key === 'Enter' && e.target === r) r.onclick(); };
       r.dataset.id = a.id; r.dataset.kind = kind; return r;
     })] : [];
   };
-  const which = h('button', { className: 'which', onclick: () => openLists(which) }, h('b', { textContent: curList().name })); which.insertAdjacentHTML('beforeend', ICON.down);
-  which.dataset.tip = tr`Вибрати або створити список`;
   const groups = [...group(tr`Парні графіки`, 'pair'), ...group(tr`Крипта`, 'crypto'), ...group(tr`Метали, індекси, акції`, 'tradfi')];
-  $('watch').replaceChildren(h('div', { className: 'top' }, h('button', { className: 'me', ariaLabel: tr`Профілі`, onclick: () => $('meBtn').click() }, ...profiles.filter(p => p.id === me).map(avatar)), which, withIcon(ICON.plus, tr`Додати`, () => openSearch('', true))),
+  $('watch').replaceChildren(watchTop(),
     ...(groups.length ? [h('div', { className: 'rows' }, h('div', { className: 'cols' }, ...[tr`Інструмент`, tr`Ціна`, tr`Зміна`, '%'].map((textContent, i) => h('span', { textContent, title: i > 1 ? SINCE : '' }))), ...groups)] : [h('p', { className: 'empty', textContent: tr`Список порожній. Натисніть «Додати», щоб вибрати перший актив.` })]));
   paintQuotes();
 }
 const way = n => (n == null ? '' : n >= 0 ? 'up' : 'down');
 const markWatch = () => { for (const r of $('watch').querySelectorAll('.w')) r.classList.toggle('on', r.dataset.id === cur()?.id); };
 function paintQuotes() {
-  for (const r of $('watch').querySelectorAll('.w')) {
+  if (!scan.on) for (const r of $('watch').querySelectorAll('.w')) {
     const q = quotes[r.dataset.id], a = assets.get(r.dataset.id);
     if (!q) continue;
     r.querySelector('.p').textContent = num(q.price, a.precision);
@@ -841,13 +862,13 @@ function paintQuotes() {
     c.textContent = pct(q.change); c.className = 'c ' + way(q.change);
   }
   facts(); showPrice();
-  if (prefs.sort && !rowDrag.busy) { // ціни змінили порядок
+  if (prefs.sort && !scan.on && !rowDrag.busy) { // ціни змінили порядок
     const rows = [...$('watch').querySelectorAll('.w')], all = watch.map(id => assets.get(id)), want = ['pair', 'crypto', 'tradfi'].flatMap(k => sorted(all.filter(a => a?.kind === k), prefs.sort, quotes, name)).map(a => a.id);
     if (want.join() !== rows.map(r => r.dataset.id).join()) renderWatch();
   }
 }
 const rowDrag = dragRows($('watch'), {
-  locked: () => { if (prefs.sort) notice(tr`Зараз порядок списку: ${SORTS[prefs.sort].toLowerCase()}. Щоб перетягувати, виберіть «Мій порядок» у меню списку`); return !!prefs.sort; },
+  locked: () => { if (scan.on) return true; if (prefs.sort) notice(tr`Зараз порядок списку: ${SORTS[prefs.sort].toLowerCase()}. Щоб перетягувати, виберіть «Мій порядок» у меню списку`); return !!prefs.sort; },
   drop(ids) {
     const { id } = curList();
     if (!ids) return renderWatch();
@@ -864,7 +885,7 @@ function showWatch(on) {
   const w = $('watch');
   if (!on && !w.hidden) listTop = w.scrollTop;
   w.hidden = !on; $('watchBtn').classList.toggle('on', on);
-  if (on) w.scrollTop = listTop;
+  if (on) { w.scrollTop = listTop; scan.wake(); }
   if (!phone.matches) { prefs.watchOpen = on; return savePrefs(); }
   if (on) { closeFly(); mobile.leave(); }
   // «Назад» на Android веде до списку. На iPhone цього не робимо: жест від краю заважав би рухати графік

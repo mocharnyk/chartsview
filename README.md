@@ -23,6 +23,7 @@ Without any settings the terminal answers only to this computer.
 - **Pair charts**: type two assets separated by `/` in the search, for example `BTCUSDT/ETHUSDT` or `eth/btc`. The price of the first is divided by the price of the second. A pair has no volume, funding or open interest, so those indicators are not shown on it. If a pair is in a watchlist, the server keeps the history of both assets.
 - **Watchlists and profiles**: several named watchlists per profile. Each profile has its own watchlists, drawings and settings; candles on the server are shared. Profiles separate data but do not protect it.
 - **Flags**: mark watchlist rows with one of seven colours. Click the flag at the left of a row or right-click the row; on a phone use “More” → “Flag” on the chart. A flag belongs to the asset, so it shows in every list of the profile.
+- **Market screener**: all perpetual futures of the three exchanges in the right panel (`Alt+Q`): change over 5 minutes, 15 minutes, 1 hour or 24 hours, volume, funding, and contracts listed in the last 30 days. Filter by exchange and volume, click a row or use the arrow keys to look through the charts. A coin traded on several exchanges is shown once, with its most traded contract.
 - **Layouts**: one, two or four charts, with optional sync of crosshair, scroll and zoom, timeframe and asset. Chart type: candles, hollow candles, bars or line.
 - **Drawing tools**: trend lines, rays, levels, channels, pitchfork, Fibonacci retracement and extension, shapes, brush, text, price labels and marks, Elliott waves, long and short positions with risk, ruler, range volume profile, anchored VWAP.
 - **Drawing settings**: double-click a drawing, pick “Settings…” in its right-click menu or press the gear in the strip. Colour, width, dash, label, extension, fill and exact point prices. Fibonacci also has levels (including custom values), one colour for all levels, prices next to levels and “Flip”. Changes are visible at once; “Done” saves them as a single undo step.
@@ -37,7 +38,7 @@ Without any settings the terminal answers only to this computer.
 
 ## Keys
 
-`1`–`8` timeframes, any letter opens the search, `Alt+1`…`Alt+4` layout, `Alt+L` hide levels, `Alt+G` go to date, `Alt+O` chart objects, `Alt+Enter` full screen, `Alt` plus a letter picks a tool (the letter is shown in the button tooltip), `Shift` + click on the chart starts a ruler measurement, `Ctrl+C` / `Ctrl+V` copy a drawing to the cursor, dragging with `Ctrl` leaves a copy, the up and down arrows browse the watchlist.
+`1`–`8` timeframes, any letter opens the search, `Alt+1`…`Alt+4` layout, `Alt+L` hide levels, `Alt+G` go to date, `Alt+O` chart objects, `Alt+Q` market screener, `Alt+Enter` full screen, `Alt` plus a letter picks a tool (the letter is shown in the button tooltip), `Shift` + click on the chart starts a ruler measurement, `Ctrl+C` / `Ctrl+V` copy a drawing to the cursor, dragging with `Ctrl` leaves a copy, the up and down arrows browse the watchlist.
 
 ## Your own server
 
@@ -81,6 +82,7 @@ Interface strings in the code are Ukrainian and marked with `` tr`…` `` (`publ
 - `server/users.js`: profiles.
 - `server/profile.js`: volume profile from candles of a smaller timeframe.
 - `server/alerts.js`, `server/push.js`, `public/alerts.js`, `public/sw.js`: price alerts. After a restart the server looks through the minutes it missed. Web Push keys are stored in the database (`vapid`).
+- `server/market.js`, `public/scan.js`: the market screener. Exchanges report only the 24-hour change, so the server samples all prices once a minute and keeps the last hour in memory; the samples are saved over a restart.
 - `server/logos.js`: coin logos. The server looks for a logo in the Binance asset list, then among OKX icons, then in the Binance Alpha list (only coins with a unique name), downloads the image and keeps it in `data/logos`. Only PNG, JPEG and WebP from the hosts of these exchanges are accepted. Bybit does not let automated requests reach its lists, so it is not among the sources. Stocks, metals and indices, and coins without a logo, get a circle with letters.
 - `server/gate.js`: the entry key and the domain check.
 - `public/app.js`: the page. `view.js`: one chart. `levels.js`: maths for auto levels, sessions, funding and positions. `indicators.js` and `drawings.js`: indicators and drawing. `legend.js`: labels on the chart with indicator buttons.

@@ -20,7 +20,7 @@ export default {
       .map(s => ({
         raw: s.symbol, ...normBase(s.baseAsset), quote: s.quoteAsset,
         precision: decimals(s.filters.find(f => f.filterType === 'PRICE_FILTER').tickSize),
-        kind: s.contractType === 'TRADIFI_PERPETUAL' ? 'tradfi' : 'crypto',
+        kind: s.contractType === 'TRADIFI_PERPETUAL' ? 'tradfi' : 'crypto', listed: s.onboardDate,
       }));
   },
   async candles(a, tf, { end, limit }) {
@@ -32,6 +32,7 @@ export default {
     const d = await getJson(root(market) + '/ticker/24hr' + q);
     return new Map(d.map(t => [t.symbol, { price: +t.lastPrice, change: +t.priceChangePercent, volume: +t.quoteVolume, high: +t.highPrice, low: +t.lowPrice }]));
   },
+  fundings: async () => new Map((await getJson(PERP + '/premiumIndex')).map(x => [x.symbol, +x.lastFundingRate])),
   async book(a) {
     const limit = a.market === 'spot' ? 5000 : 1000;
     const d = await getJson(`${root(a.market)}/depth?symbol=${encodeURIComponent(a.raw)}&limit=${limit}`);
